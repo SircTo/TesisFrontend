@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UsuariosService } from './usuarios.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { Rol } from '../../core/models/rol.model';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-usuarios',
@@ -59,9 +60,14 @@ import { Rol } from '../../core/models/rol.model';
           <td>{{ u.rol }}</td>
           <td>{{ u.estado }}</td>
           <td>
-            <button type="button" (click)="alternarEstado(u)">
+            <button
+              type="button"
+              (click)="alternarEstado(u)"
+              [disabled]="u.id === idActual && u.estado === 'activo'"
+            >
               {{ u.estado === 'activo' ? 'Desactivar' : 'Activar' }}
             </button>
+            <span *ngIf="u.id === idActual"> (tu cuenta)</span>
           </td>
         </tr>
         <tr *ngIf="usuarios().length === 0">
@@ -74,6 +80,10 @@ import { Rol } from '../../core/models/rol.model';
 export class UsuariosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly usuariosService = inject(UsuariosService);
+  private readonly auth = inject(AuthService);
+
+  // Id del usuario en sesión, para impedir que desactive su propia cuenta.
+  readonly idActual = this.auth.usuario()?.id ?? null;
 
   readonly usuarios = signal<Usuario[]>([]);
   readonly cargando = signal(false);
@@ -126,6 +136,10 @@ export class UsuariosComponent implements OnInit {
   }
 
   alternarEstado(u: Usuario): void {
+    if (u.id === this.idActual && u.estado === 'activo') {
+      this.error.set('No puedes desactivar tu propia cuenta.');
+      return;
+    }
     const estado = u.estado === 'activo' ? 'inactivo' : 'activo';
     this.error.set(null);
     this.usuariosService.actualizar(u.id, { estado }).subscribe({
