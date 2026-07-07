@@ -13,7 +13,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   return next(req).pipe(
     catchError((error) => {
-      if (error.status === 401) {
+      // Solo cierra sesión si había una sesión activa (token expirado/ inválido).
+      // Un 401 de un login fallido lo maneja el propio formulario de login.
+      if (error.status === 401 && auth.autenticado()) {
         auth.logout();
         router.navigate(['/login']);
       }
