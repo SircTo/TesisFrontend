@@ -35,7 +35,7 @@ export const routes: Routes = [
       // Secciones exclusivas del administrador.
       {
         path: 'ventas',
-        canActivate: [rolGuard('administrador')],
+        canActivate: [rolGuard('garzon', 'administrador')],
         loadComponent: () => import('./features/ventas/ventas.component').then((m) => m.VentasComponent),
       },
       {
