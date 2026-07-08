@@ -1,27 +1,63 @@
-# SjmrFrontend
+# Frontend — Sociedad Juan Martínez de Rozas
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.2.16.
+Interfaz web de la aplicación de gestión del restaurante (comandas, ventas e inventario).
+Consume la API REST del backend.
 
-## Development server
+## Stack
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- **Angular 16** (componentes *standalone*, sin NgModules)
+- **TypeScript**, **SCSS**
+- Enrutamiento con **lazy loading** y **guards** de sesión/rol
+- Autenticación con **JWT** (interceptor que adjunta el token)
 
-## Code scaffolding
+## Estructura
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```
+src/app/
+├── core/          # servicios (auth, token), interceptores (JWT, errores), guards y modelos
+├── shared/        # componentes, pipes y directivas reutilizables
+├── layout/        # shell de la app (navegación principal)
+├── features/      # una carpeta por sección:
+│   ├── auth/           # login
+│   ├── usuarios/       # gestión de usuarios
+│   ├── zonas-mesas/    # zonas y mesas
+│   ├── inventario/     # categorías, productos, stock y alertas
+│   ├── tipos-cliente/  # tipos de cliente y descuentos
+│   ├── comandas/       # comandas (crear, ítems, estados, anular)
+│   ├── ventas/         # cobro y consulta de ventas
+│   └── reportes/       # reportes y trazabilidad
+├── app.config.ts  # providers (router, HttpClient con interceptores)
+└── app.routes.ts  # rutas
+```
 
-## Build
+> Las vistas están, por ahora, en **HTML plano sin estilos**: el diseño visual se define
+> en una etapa posterior.
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Configuración
 
-## Running unit tests
+La URL de la API se define en `src/environments/`:
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+- `environment.development.ts` → `apiUrl: 'http://localhost:3000/api'` (desarrollo)
+- `environment.ts` → `apiUrl: '/api'` (producción; se sirve tras el proxy de Nginx)
 
-## Running end-to-end tests
+## Puesta en marcha
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+1. Instalar dependencias:
+   ```bash
+   npm install
+   ```
+2. Levantar el servidor de desarrollo (con el backend corriendo en el puerto 3000):
+   ```bash
+   npm start
+   ```
+   Abrir `http://localhost:4200/`.
+3. Compilar para producción:
+   ```bash
+   npm run build
+   ```
+   El resultado queda en `dist/sjmr-frontend/`.
 
-## Further help
+## Despliegue
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+Contenerizado con **Docker** (Nginx sirve el build y hace de proxy de `/api` al backend).
+Ver `Dockerfile`, `nginx.conf` y `docker-compose.yml`.
