@@ -1,0 +1,14 @@
+# Despliegue del frontend en Coolify (una app "Docker Compose").
+# Nginx sirve el Angular compilado y hace de proxy de /api al backend.
+services:
+  frontend:
+    build: .
+    restart: unless-stopped
+    # Coolify expone este servicio (puerto 80) en el dominio que le asignes.
+    networks:
+      - sjmr-network
+
+# Misma red compartida que usa el backend (creada una vez, ver guía de despliegue).
+networks:
+  sjmr-network:
+    external: true
