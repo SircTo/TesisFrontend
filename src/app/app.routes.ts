@@ -48,6 +48,12 @@ export const routes: Routes = [
         canActivate: [rolGuard('administrador')],
         loadComponent: () => import('./features/usuarios/usuarios.component').then((m) => m.UsuariosComponent),
       },
+      {
+        path: 'tipos-cliente',
+        canActivate: [rolGuard('administrador')],
+        loadComponent: () =>
+          import('./features/tipos-cliente/tipos-cliente.component').then((m) => m.TiposClienteComponent),
+      },
       { path: '', redirectTo: 'inicio', pathMatch: 'full' },
     ],
   },

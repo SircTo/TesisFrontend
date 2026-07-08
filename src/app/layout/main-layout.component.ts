@@ -27,6 +27,9 @@ import { AuthService } from '../core/services/auth.service';
           <li *ngIf="auth.tieneRol('administrador')">
             <a routerLink="/usuarios" routerLinkActive="activo">Usuarios</a>
           </li>
+          <li *ngIf="auth.tieneRol('administrador')">
+            <a routerLink="/tipos-cliente" routerLinkActive="activo">Tipos de cliente</a>
+          </li>
         </ul>
       </nav>
       <p *ngIf="auth.usuario() as u">
