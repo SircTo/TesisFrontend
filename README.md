@@ -1,4 +1,4 @@
-# Frontend — Sociedad Juan Martínez de Rozas
+# Frontend
 
 Interfaz web de la aplicación de gestión del restaurante (comandas, ventas e inventario).
 Consume la API REST del backend.
