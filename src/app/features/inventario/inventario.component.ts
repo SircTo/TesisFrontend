@@ -101,7 +101,7 @@ import { AuthService } from '../../core/services/auth.service';
     </section>
 
     <section *ngIf="puedeVerAvisos()">
-      <h3>Avisos de stock (pendientes)</h3>
+      <h3>Alertas de stock bajo (sin resolver)</h3>
       <table>
         <thead><tr><th>Producto</th><th>Stock al generar</th><th>Fecha</th></tr></thead>
         <tbody>
