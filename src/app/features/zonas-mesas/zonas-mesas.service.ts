@@ -1,0 +1,46 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import { EstadoZona, Zona } from '../../core/models/zona.model';
+import { Mesa } from '../../core/models/mesa.model';
+
+export interface NuevaZona {
+  nombre: string;
+  descripcion?: string;
+}
+
+export interface NuevaMesa {
+  numero: number;
+  zona_id: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ZonasMesasService {
+  private readonly http = inject(HttpClient);
+  private readonly baseZonas = `${environment.apiUrl}/zonas`;
+  private readonly baseMesas = `${environment.apiUrl}/mesas`;
+
+  // --- Zonas ---
+  listarZonas(): Observable<Zona[]> {
+    return this.http.get<Zona[]>(this.baseZonas);
+  }
+
+  crearZona(datos: NuevaZona): Observable<Zona> {
+    return this.http.post<Zona>(this.baseZonas, datos);
+  }
+
+  actualizarZona(id: number, cambios: Partial<{ nombre: string; descripcion: string; estado: EstadoZona }>): Observable<Zona> {
+    return this.http.put<Zona>(`${this.baseZonas}/${id}`, cambios);
+  }
+
+  // --- Mesas ---
+  listarMesas(): Observable<Mesa[]> {
+    return this.http.get<Mesa[]>(this.baseMesas);
+  }
+
+  crearMesa(datos: NuevaMesa): Observable<Mesa> {
+    return this.http.post<Mesa>(this.baseMesas, datos);
+  }
+}
