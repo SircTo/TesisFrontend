@@ -51,13 +51,20 @@ import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
     </div>
 
     <!-- Panel de comanda (bottom sheet) al tocar una mesa -->
-    <div class="sheet-backdrop" *ngIf="panelComandaId() !== null" (click)="cerrarPanel()">
-      <div class="sheet" (click)="$event.stopPropagation()">
+    <div class="sheet-backdrop" [class.cerrando]="cerrando()" *ngIf="panelComandaId() !== null" (click)="cerrarPanel()">
+      <div
+        class="sheet"
+        [class.mostrar]="panelListo()"
+        [class.cerrando]="cerrando()"
+        (animationend)="onSheetAnimationEnd()"
+        (click)="$event.stopPropagation()"
+      >
         <app-comanda-panel
           [comandaId]="panelComandaId()!"
           [mesaNumero]="panelMesaNumero()"
           (cerrar)="cerrarPanel()"
           (cambiado)="onComandaCambiada()"
+          (listo)="panelListo.set(true)"
         ></app-comanda-panel>
       </div>
     </div>
@@ -161,18 +168,54 @@ import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
       .ui-card form .ui-btn { align-self: flex-start; }
 
       // Bottom sheet del panel de comanda
-      .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.4); display: flex; align-items: flex-end; }
+      @keyframes slideUpBottomSheet {
+        0% { transform: translateY(100%); opacity: 0.5; }
+        100% { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes fadeInBackdrop {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @keyframes slideDownBottomSheet {
+        0% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(100%); opacity: 0.5; }
+      }
+      @keyframes fadeOutBackdrop {
+        0% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      .sheet-backdrop {
+        position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.4);
+        display: flex; align-items: flex-end;
+        animation: fadeInBackdrop 0.25s ease-out forwards;
+      }
       .sheet {
         width: 100%; max-height: 85vh; overflow-y: auto;
         background: var(--color-surface); border-radius: 16px 16px 0 0;
         box-shadow: var(--shadow-overlay); padding: 18px;
+        // Nace oculto abajo; desliza recién cuando el panel avisa que cargó (.mostrar).
+        transform: translateY(100%); opacity: 0;
+      }
+      .sheet.mostrar {
+        animation: slideUpBottomSheet 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      // Cierre: baja el sheet y desvanece el fondo (gana sobre .mostrar por ir después).
+      .sheet.cerrando {
+        animation: slideDownBottomSheet 0.3s cubic-bezier(0.4, 0, 0.9, 0.5) forwards;
+      }
+      .sheet-backdrop.cerrando {
+        animation: fadeOutBackdrop 0.3s ease-out forwards;
       }
       @media (min-width: 720px) {
         .sheet-backdrop { align-items: center; justify-content: center; padding: 24px; }
         .sheet { max-width: 640px; max-height: 88vh; border-radius: var(--radius-md); }
       }
 
-      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+        .sheet-backdrop { animation: none !important; }
+        .sheet { animation: none !important; transform: none; opacity: 1; }
+      }
     `,
   ],
 })
@@ -190,6 +233,8 @@ export class ZonasMesasComponent implements OnInit {
   // Panel de comanda (bottom sheet)
   readonly panelComandaId = signal<number | null>(null);
   readonly panelMesaNumero = signal<number | undefined>(undefined);
+  readonly panelListo = signal(false);
+  readonly cerrando = signal(false);
 
   readonly formZona = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],
@@ -214,6 +259,8 @@ export class ZonasMesasComponent implements OnInit {
   abrirMesa(m: Mesa): void {
     if (!this.auth.tieneRol('garzon', 'administrador')) return;
     this.error.set(null);
+    this.panelListo.set(false);
+    this.cerrando.set(false);
     this.panelMesaNumero.set(m.numero);
 
     if (m.estado === 'libre') {
@@ -238,8 +285,30 @@ export class ZonasMesasComponent implements OnInit {
     }
   }
 
+  // Inicia el cierre: desliza el sheet hacia abajo y recién al terminar lo desmonta.
   cerrarPanel(): void {
+    if (this.cerrando()) return;
+    // Sin animación (aún oculto, o el usuario prefiere menos movimiento) → cerrar directo.
+    if (!this.panelListo() || this.sinMovimiento()) {
+      this.finalizarCierre();
+      return;
+    }
+    this.cerrando.set(true);
+  }
+
+  private sinMovimiento(): boolean {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // Fin de la animación de salida (slideDownBottomSheet) → quitar el panel del DOM.
+  onSheetAnimationEnd(): void {
+    if (this.cerrando()) this.finalizarCierre();
+  }
+
+  private finalizarCierre(): void {
     this.panelComandaId.set(null);
+    this.panelListo.set(false);
+    this.cerrando.set(false);
     this.cargarMesas();
   }
 

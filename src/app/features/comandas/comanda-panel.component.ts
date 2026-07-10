@@ -216,6 +216,8 @@ export class ComandaPanelComponent implements OnInit {
   @Input() mesaNumero?: number;
   @Output() cerrar = new EventEmitter<void>();
   @Output() cambiado = new EventEmitter<void>();
+  /** Se emite una vez cuando la comanda terminó de cargar (para animar el sheet ya con contenido). */
+  @Output() listo = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(ComandasService);
@@ -278,8 +280,14 @@ export class ComandaPanelComponent implements OnInit {
 
   private cargar(): void {
     this.service.obtener(this.comandaId).subscribe({
-      next: (c) => this.sel.set(c),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar la comanda.'),
+      next: (c) => {
+        this.sel.set(c);
+        this.listo.emit();
+      },
+      error: (err) => {
+        this.error.set(err?.error?.message ?? 'No se pudo cargar la comanda.');
+        this.listo.emit();
+      },
     });
   }
 
