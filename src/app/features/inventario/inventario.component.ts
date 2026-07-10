@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { InventarioService } from './inventario.service';
 import { Categoria } from '../../core/models/categoria.model';
-import { AreaProducto, Producto } from '../../core/models/producto.model';
+import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -64,6 +64,7 @@ import { AuthService } from '../../core/services/auth.service';
           <tr>
             <th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th>
             <th>Mínimo</th><th>Disp.</th><th>Área</th><th>Estado</th>
+            <th *ngIf="puedeGestionar()">Acción</th>
           </tr>
         </thead>
         <tbody>
@@ -76,10 +77,53 @@ import { AuthService } from '../../core/services/auth.service';
             <td>{{ p.disponibilidad ? 'Sí' : 'No' }}</td>
             <td>{{ p.area }}</td>
             <td>{{ p.estado }}</td>
+            <td *ngIf="puedeGestionar()">
+              <button type="button" (click)="iniciarEdicion(p)">Editar</button>
+            </td>
           </tr>
           <tr *ngIf="productos().length === 0"><td colspan="8">No hay productos.</td></tr>
         </tbody>
       </table>
+
+      <!-- Editar producto (RF_06, RF_18): modifica info y stock mínimo (el stock se ajusta aparte) -->
+      <div *ngIf="editando() as e">
+        <h4>Editar producto: {{ e.nombre }}</h4>
+        <form [formGroup]="formEditar" (ngSubmit)="guardarEdicion()">
+          <p><label>Nombre <input formControlName="nombre" /></label></p>
+          <p>
+            <label>
+              Categoría
+              <select formControlName="categoriaId">
+                <option [ngValue]="null">— sin categoría —</option>
+                <option *ngFor="let c of categorias()" [ngValue]="c.id">{{ c.nombre }}</option>
+              </select>
+            </label>
+          </p>
+          <p><label>Precio <input type="number" formControlName="precio" /></label></p>
+          <p><label>Stock mínimo <input type="number" formControlName="stockMinimo" /></label></p>
+          <p>
+            <label>
+              Área
+              <select formControlName="area">
+                <option value="cocina">Cocina</option>
+                <option value="barra">Barra</option>
+              </select>
+            </label>
+          </p>
+          <p><label><input type="checkbox" formControlName="disponibilidad" /> Disponible</label></p>
+          <p>
+            <label>
+              Estado
+              <select formControlName="estado">
+                <option value="activo">Activo</option>
+                <option value="inactivo">Inactivo</option>
+              </select>
+            </label>
+          </p>
+          <button type="submit">Guardar cambios</button>
+          <button type="button" (click)="cancelarEdicion()">Cancelar</button>
+        </form>
+      </div>
     </section>
 
     <section *ngIf="puedeGestionar()">
@@ -144,6 +188,18 @@ export class InventarioComponent implements OnInit {
     productoId: [null as number | null, [Validators.required]],
     cantidad: [null as number | null, [Validators.required]],
     motivo: [''],
+  });
+
+  // Edición de producto (RF_06/RF_18)
+  readonly editando = signal<Producto | null>(null);
+  readonly formEditar = this.fb.nonNullable.group({
+    nombre: ['', [Validators.required]],
+    categoriaId: [null as number | null],
+    precio: [0 as number | null, [Validators.required, Validators.min(0)]],
+    stockMinimo: [0 as number | null, [Validators.min(0)]],
+    area: this.fb.nonNullable.control<AreaProducto>('cocina', [Validators.required]),
+    disponibilidad: [true],
+    estado: this.fb.nonNullable.control<EstadoProducto>('activo', [Validators.required]),
   });
 
   puedeGestionar(): boolean {
@@ -229,6 +285,51 @@ export class InventarioComponent implements OnInit {
           if (this.puedeVerAvisos()) this.cargarAvisos();
         },
         error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear el producto.'),
+      });
+  }
+
+  iniciarEdicion(p: Producto): void {
+    this.editando.set(p);
+    this.formEditar.reset({
+      nombre: p.nombre,
+      categoriaId: p.categoria_id,
+      precio: p.precio,
+      stockMinimo: p.stock_minimo,
+      area: p.area,
+      disponibilidad: p.disponibilidad,
+      estado: p.estado,
+    });
+  }
+
+  cancelarEdicion(): void {
+    this.editando.set(null);
+  }
+
+  guardarEdicion(): void {
+    const e = this.editando();
+    if (!e || this.formEditar.invalid) {
+      this.formEditar.markAllAsTouched();
+      return;
+    }
+    const v = this.formEditar.getRawValue();
+    this.error.set(null);
+    this.service
+      .actualizarProducto(e.id, {
+        nombre: v.nombre,
+        categoria_id: v.categoriaId,
+        precio: v.precio as number,
+        stock_minimo: v.stockMinimo ?? 0,
+        area: v.area,
+        disponibilidad: v.disponibilidad,
+        estado: v.estado,
+      })
+      .subscribe({
+        next: () => {
+          this.editando.set(null);
+          this.cargarProductos();
+          if (this.puedeVerAvisos()) this.cargarAvisos();
+        },
+        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo actualizar el producto.'),
       });
   }
 

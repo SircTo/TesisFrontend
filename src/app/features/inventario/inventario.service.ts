@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Categoria } from '../../core/models/categoria.model';
-import { AreaProducto, Producto } from '../../core/models/producto.model';
+import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
 
 export interface NuevoProducto {
@@ -21,6 +21,16 @@ export interface AjusteStock {
   cantidad: number;
   motivo?: string;
 }
+
+export type CambiosProducto = Partial<{
+  nombre: string;
+  categoria_id: number | null;
+  precio: number;
+  stock_minimo: number;
+  disponibilidad: boolean;
+  area: AreaProducto;
+  estado: EstadoProducto;
+}>;
 
 @Injectable({ providedIn: 'root' })
 export class InventarioService {
@@ -43,6 +53,10 @@ export class InventarioService {
 
   crearProducto(datos: NuevoProducto): Observable<Producto> {
     return this.http.post<Producto>(`${this.api}/productos`, datos);
+  }
+
+  actualizarProducto(id: number, cambios: CambiosProducto): Observable<Producto> {
+    return this.http.put<Producto>(`${this.api}/productos/${id}`, cambios);
   }
 
   ajustarStock(id: number, datos: AjusteStock): Observable<Producto> {
