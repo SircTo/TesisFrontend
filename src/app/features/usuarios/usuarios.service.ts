@@ -11,6 +11,7 @@ export interface NuevoUsuario {
   correo: string;
   password: string;
   rol: Rol;
+  estado?: EstadoUsuario;
 }
 
 export type CambiosUsuario = Partial<{

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { UsuariosService } from './usuarios.service';
-import { Usuario } from '../../core/models/usuario.model';
+import { EstadoUsuario, Usuario } from '../../core/models/usuario.model';
 import { Rol } from '../../core/models/rol.model';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -35,6 +35,15 @@ import { AuthService } from '../../core/services/auth.service';
             <option value="administrador">Administrador</option>
             <option value="garzon">Garzón</option>
             <option value="jefe_cocina">Jefe de cocina</option>
+          </select>
+        </label>
+      </p>
+      <p>
+        <label>
+          Estado
+          <select formControlName="estado">
+            <option value="activo">Activo</option>
+            <option value="inactivo">Inactivo</option>
           </select>
         </label>
       </p>
@@ -95,6 +104,7 @@ export class UsuariosComponent implements OnInit {
     correo: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
     rol: this.fb.nonNullable.control<Rol>('garzon', [Validators.required]),
+    estado: this.fb.nonNullable.control<EstadoUsuario>('activo', [Validators.required]),
   });
 
   ngOnInit(): void {
@@ -125,7 +135,7 @@ export class UsuariosComponent implements OnInit {
     this.usuariosService.crear(this.form.getRawValue()).subscribe({
       next: () => {
         this.guardando.set(false);
-        this.form.reset({ rol: 'garzon' });
+        this.form.reset({ rol: 'garzon', estado: 'activo' });
         this.cargar();
       },
       error: (err) => {
