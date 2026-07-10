@@ -63,6 +63,10 @@ export class InventarioService {
     return this.http.post<Producto>(`${this.api}/productos/${id}/stock`, datos);
   }
 
+  revisarInventario(items: { producto_id: number; stock_real: number }[]): Observable<{ corregidos: number }> {
+    return this.http.post<{ corregidos: number }>(`${this.api}/productos/revision`, { items });
+  }
+
   // --- Avisos de stock ---
   listarAvisos(estado?: 'pendiente' | 'resuelto'): Observable<AvisoStock[]> {
     let params = new HttpParams();

@@ -32,6 +32,12 @@ export const routes: Routes = [
         path: 'inventario',
         loadComponent: () => import('./features/inventario/inventario.component').then((m) => m.InventarioComponent),
       },
+      {
+        path: 'revision-inventario',
+        canActivate: [rolGuard('jefe_cocina', 'administrador')],
+        loadComponent: () =>
+          import('./features/inventario/revision-inventario.component').then((m) => m.RevisionInventarioComponent),
+      },
       // Secciones exclusivas del administrador.
       {
         path: 'ventas',
