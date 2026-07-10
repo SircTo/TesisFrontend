@@ -22,18 +22,18 @@ import { AuthService } from '../../core/services/auth.service';
       <h2>Iniciar sesión</h2>
 
       <form [formGroup]="form" (ngSubmit)="enviar()">
-        <div class="field">
-          <label for="correo">Correo</label>
-          <input id="correo" type="email" formControlName="correo" autocomplete="username" />
-        </div>
-        <div class="field">
-          <label for="password">Contraseña</label>
-          <input id="password" type="password" formControlName="password" autocomplete="current-password" />
-        </div>
+        <label class="ui-field">
+          Correo
+          <input class="ui-control" type="email" formControlName="correo" autocomplete="username" />
+        </label>
+        <label class="ui-field">
+          Contraseña
+          <input class="ui-control" type="password" formControlName="password" autocomplete="current-password" />
+        </label>
 
-        <p class="error" *ngIf="error()">{{ error() }}</p>
+        <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
-        <button class="btn" type="submit" [disabled]="cargando()">
+        <button class="ui-btn ui-btn--primary ui-btn--block" type="submit" [disabled]="cargando()">
           {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
         </button>
       </form>
@@ -97,64 +97,10 @@ import { AuthService } from '../../core/services/auth.service';
         margin: 0 0 18px;
       }
 
-      .field {
+      form {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        margin-bottom: 14px;
-      }
-      .field label {
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--color-ink-2);
-      }
-      .field input {
-        min-height: 46px;
-        padding: 0 12px;
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-sm);
-        font: inherit;
-        color: var(--color-ink);
-        background: var(--color-surface);
-      }
-      .field input:focus {
-        outline: none;
-        border-color: var(--color-navy);
-        box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
-      }
-
-      .error {
-        background: var(--color-danger-bg);
-        color: var(--color-danger-strong);
-        border: 1px solid #f5c2c2;
-        border-radius: var(--radius-sm);
-        padding: 9px 12px;
-        font-size: 0.875rem;
-        margin: 0 0 14px;
-      }
-
-      .btn {
-        width: 100%;
-        min-height: var(--tap-target);
-        border: 0;
-        border-radius: 10px;
-        background: var(--color-navy);
-        color: #fff;
-        font: inherit;
-        font-weight: 600;
-        font-size: 1rem;
-        cursor: pointer;
-      }
-      .btn:hover:not(:disabled) {
-        background: var(--color-navy-strong);
-      }
-      .btn:disabled {
-        opacity: 0.6;
-        cursor: default;
-      }
-      .btn:focus-visible {
-        outline: 3px solid rgba(29, 53, 87, 0.35);
-        outline-offset: 2px;
+        gap: 14px;
       }
     `,
   ],
