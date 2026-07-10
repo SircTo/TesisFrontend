@@ -1,0 +1,81 @@
+// =============================================================
+//  Tokens de diseño — Sistema POS "Utilitarian" (Diseño.md)
+//  Uso en un componente:  @use 'tokens' as t;  ->  color: t.$color-navy;
+//  o vía custom properties: color: var(--color-navy);
+// =============================================================
+
+// ---------- Color ----------
+// Paleta 60·30·10
+$color-canvas: #f8fafc; // 60% lienzo (jamás blanco puro)
+$color-surface: #ffffff; // 30% superficies (mesas, comandas)
+$color-border: #e2e8f0; // separaciones de 1px
+
+$color-navy: #1d3557; // 10% acento (cabecera, primarios, activo)
+$color-navy-strong: #16283f; // hover / presionado del acento
+$color-occupied: #eff6ff; // tinte de mesa ocupada
+
+$color-danger: #e10717; // rojo del logo — SOLO destructivo / atención
+$color-danger-strong: #b80613; // hover del destructivo
+$color-danger-bg: #fdecec; // tinte de fondo (mesa por pagar / alertas)
+
+// Neutros slate (sesgo frío, elegidos a juego con el azul)
+$color-ink: #0f172a; // texto principal
+$color-ink-2: #334155; // texto secundario
+$color-muted: #64748b; // texto tenue
+$color-muted-2: #94a3b8; // bordes tenues / deshabilitado
+
+// Estados de mesa (semánticos)
+$mesa-libre-bg: $color-surface;
+$mesa-libre-border: $color-border;
+$mesa-ocupada-bg: $color-occupied;
+$mesa-ocupada-border: $color-navy;
+$mesa-atencion-bg: $color-danger-bg;
+$mesa-atencion-border: $color-danger;
+
+// ---------- Tipografía ----------
+// UI: Figtree / DM Sans · Datos y precios: JetBrains Mono
+$font-ui: 'Figtree', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
+
+// Escala de tamaños
+$fs-xs: 0.75rem; //  12px — labels, notas
+$fs-sm: 0.875rem; //  14px
+$fs-base: 1rem; //  16px — cuerpo
+$fs-md: 1.125rem; //  18px
+$fs-lg: 1.3125rem; //  21px — títulos de sección
+$fs-xl: 1.875rem; //  30px
+$fs-2xl: 2.75rem; //  44px — display (número de mesa, hero)
+
+// Pesos
+$fw-regular: 400;
+$fw-medium: 500;
+$fw-semibold: 600;
+$fw-bold: 700;
+$fw-extrabold: 800;
+
+// ---------- Formas ----------
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-pill: 999px;
+$border-width: 1px;
+
+// ---------- Espaciado (escala de 4px) ----------
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+
+// Objetivo táctil mínimo (garzón en movimiento)
+$tap-target: 48px;
+
+// ---------- Sombras (solo modales / superpuestos) ----------
+$shadow-overlay: 0 -12px 30px rgba(15, 23, 42, 0.1); // bottom sheet
+$shadow-modal: 0 12px 30px rgba(15, 23, 42, 0.12);
+
+// ---------- Breakpoints ----------
+$bp-sm: 480px;
+$bp-md: 760px;
+$bp-lg: 1080px;

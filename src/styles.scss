@@ -1,1 +1,78 @@
-/* You can add global styles to this file, and also import other style files */
+// Estilos globales — Sistema POS Sociedad Juan Martínez de Rozas
+@use 'styles/tokens' as t;
+
+// -------------------------------------------------------------
+//  Custom properties: permiten usar los tokens con var(--...)
+//  desde cualquier componente sin importar SCSS.
+// -------------------------------------------------------------
+:root {
+  --color-canvas: #{t.$color-canvas};
+  --color-surface: #{t.$color-surface};
+  --color-border: #{t.$color-border};
+
+  --color-navy: #{t.$color-navy};
+  --color-navy-strong: #{t.$color-navy-strong};
+  --color-occupied: #{t.$color-occupied};
+
+  --color-danger: #{t.$color-danger};
+  --color-danger-strong: #{t.$color-danger-strong};
+  --color-danger-bg: #{t.$color-danger-bg};
+
+  --color-ink: #{t.$color-ink};
+  --color-ink-2: #{t.$color-ink-2};
+  --color-muted: #{t.$color-muted};
+  --color-muted-2: #{t.$color-muted-2};
+
+  // Las fuentes se escriben literales para conservar las comillas de "DM Sans", etc.
+  --font-ui: 'Figtree', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
+
+  --radius-sm: #{t.$radius-sm};
+  --radius-md: #{t.$radius-md};
+  --radius-pill: #{t.$radius-pill};
+
+  --tap-target: #{t.$tap-target};
+  --shadow-modal: #{t.$shadow-modal};
+  --shadow-overlay: #{t.$shadow-overlay};
+}
+
+// -------------------------------------------------------------
+//  Base mínima (cimientos, no diseño impuesto sobre componentes)
+// -------------------------------------------------------------
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: t.$fs-base;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font: inherit;
+}
+
+// Utilidades de datos: monoespaciada y cifras alineadas en columna.
+.mono,
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
