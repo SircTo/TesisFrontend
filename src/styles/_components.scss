@@ -1,0 +1,171 @@
+// =============================================================
+//  Kit de componentes reutilizables (clases globales).
+//  Usan las custom properties de :root (definidas en styles.scss),
+//  así funcionan dentro de cualquier componente sin importar SCSS.
+// =============================================================
+
+// ---------- Botones ----------
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-target);
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ui-btn:focus-visible {
+  outline: 3px solid rgba(29, 53, 87, 0.35);
+  outline-offset: 2px;
+}
+
+.ui-btn--primary {
+  background: var(--color-navy);
+  color: #fff;
+}
+.ui-btn--primary:hover:not(:disabled) {
+  background: var(--color-navy-strong);
+}
+
+.ui-btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-navy);
+  border-color: var(--color-border);
+}
+.ui-btn--secondary:hover:not(:disabled) {
+  background: var(--color-canvas);
+}
+
+.ui-btn--danger {
+  background: var(--color-surface);
+  color: var(--color-danger-strong);
+  border-color: #f5c2c2;
+}
+.ui-btn--danger:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+}
+
+.ui-btn--sm {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.ui-btn--block {
+  width: 100%;
+}
+
+// ---------- Campos de formulario ----------
+// .ui-field: envoltorio en columna; su texto es la etiqueta (pequeña, en negrita).
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.ui-control {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+.ui-control:focus {
+  outline: none;
+  border-color: var(--color-navy);
+  box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
+}
+textarea.ui-control {
+  min-height: 88px;
+  padding: 10px 12px;
+}
+
+// ---------- Superficie ----------
+.ui-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+}
+
+// ---------- Pills ----------
+.ui-pill {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-pill.on {
+  background: var(--color-navy);
+  border-color: var(--color-navy);
+  color: #fff;
+}
+
+// ---------- Tabla ----------
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.ui-table th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  font-weight: 600;
+  padding: 6px 10px;
+}
+.ui-table td {
+  padding: 10px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-ink-2);
+}
+
+// ---------- Badge de estado ----------
+.ui-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--color-navy);
+  background: var(--color-occupied);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.ui-badge--muted {
+  color: var(--color-muted);
+  background: var(--color-canvas);
+}
+
+// ---------- Alerta / mensaje de error ----------
+.ui-alert {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-strong);
+  border: 1px solid #f5c2c2;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 0.875rem;
+}

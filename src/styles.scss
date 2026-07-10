@@ -1,5 +1,6 @@
 // Estilos globales — Sistema POS Sociedad Juan Martínez de Rozas
 @use 'styles/tokens' as t;
+@use 'styles/components';
 
 // -------------------------------------------------------------
 //  Custom properties: permiten usar los tokens con var(--...)
