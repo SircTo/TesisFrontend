@@ -37,8 +37,19 @@ export class ComandasService {
     return this.http.post<ComandaDetallada>(this.base, datos);
   }
 
+  actualizar(
+    id: number,
+    cambios: { tipo_cliente_id?: number | null; observaciones?: string }
+  ): Observable<ComandaDetallada> {
+    return this.http.put<ComandaDetallada>(`${this.base}/${id}`, cambios);
+  }
+
   agregarItem(id: number, item: NuevoItem): Observable<ComandaDetallada> {
     return this.http.post<ComandaDetallada>(`${this.base}/${id}/items`, item);
+  }
+
+  solicitarCuenta(id: number): Observable<ComandaDetallada> {
+    return this.http.post<ComandaDetallada>(`${this.base}/${id}/solicitar-cuenta`, {});
   }
 
   eliminarItem(id: number, itemId: number): Observable<ComandaDetallada> {

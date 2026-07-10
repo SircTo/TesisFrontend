@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -98,8 +98,24 @@ import { TiposClienteService } from '../tipos-cliente/tipos-cliente.service';
         | <strong>Total: {{ c.resumen.total }}</strong>
       </p>
 
-      <!-- Agregar productos (solo comanda abierta) -->
-      <div *ngIf="c.estado === 'abierta' && puedeOperar()">
+      <!-- Editar comanda (solo admin, solo abierta) -->
+      <div *ngIf="c.estado === 'abierta' && esAdmin()">
+        <h4>Editar comanda</h4>
+        <form [formGroup]="formEditar" (ngSubmit)="guardarEdicion()">
+          <label>
+            Tipo de cliente
+            <select formControlName="tipoClienteId">
+              <option [ngValue]="null">— sin tipo —</option>
+              <option *ngFor="let t of tipos()" [ngValue]="t.id">{{ t.nombre }} ({{ t.porcentaje_descuento }}%)</option>
+            </select>
+          </label>
+          <label>Observaciones <input formControlName="observaciones" /></label>
+          <button type="submit">Guardar cambios</button>
+        </form>
+      </div>
+
+      <!-- Agregar productos (comanda abierta; incluye jefe de cocina para descuentos por producto, RF_15) -->
+      <div *ngIf="c.estado === 'abierta' && puedeAgregarItems()">
         <h4>Agregar producto</h4>
         <form [formGroup]="formItem" (ngSubmit)="agregarItem()">
           <p>
@@ -127,7 +143,10 @@ import { TiposClienteService } from '../tipos-cliente/tipos-cliente.service';
         <button type="button" *ngIf="c.estado === 'en_preparacion'" (click)="cambiarEstado('entregada')">
           Marcar entregada
         </button>
-        <span *ngIf="c.estado === 'entregada'">Lista para cobro (ir a Ventas).</span>
+        <button type="button" *ngIf="c.estado === 'entregada'" (click)="solicitarCuenta()">
+          Solicitar cuenta
+        </button>
+        <span *ngIf="c.estado === 'entregada'"> Lista para cobro (ir a Ventas).</span>
       </div>
 
       <p *ngIf="esAdmin() && (c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada')">
@@ -163,8 +182,30 @@ export class ComandasComponent implements OnInit {
     descuentoPorcentaje: [0 as number | null, [Validators.min(0), Validators.max(100)]],
   });
 
+  readonly formEditar = this.fb.nonNullable.group({
+    tipoClienteId: [null as number | null],
+    observaciones: [''],
+  });
+
+  constructor() {
+    // Mantiene el formulario de edición sincronizado con la comanda seleccionada.
+    effect(() => {
+      const c = this.sel();
+      if (c) {
+        this.formEditar.patchValue(
+          { tipoClienteId: c.tipo_cliente_id, observaciones: c.observaciones ?? '' },
+          { emitEvent: false }
+        );
+      }
+    });
+  }
+
   puedeOperar(): boolean {
     return this.auth.tieneRol('garzon', 'administrador');
+  }
+
+  puedeAgregarItems(): boolean {
+    return this.auth.tieneRol('garzon', 'jefe_cocina', 'administrador');
   }
 
   esAdmin(): boolean {
@@ -298,6 +339,30 @@ export class ComandasComponent implements OnInit {
         this.cargarMesas();
       },
       error: (err) => this.error.set(err?.error?.message ?? 'No se pudo anular la comanda.'),
+    });
+  }
+
+  guardarEdicion(): void {
+    const c = this.sel();
+    if (!c) return;
+    const v = this.formEditar.getRawValue();
+    this.error.set(null);
+    this.service.actualizar(c.id, { tipo_cliente_id: v.tipoClienteId, observaciones: v.observaciones }).subscribe({
+      next: (actualizada) => this.sel.set(actualizada),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo editar la comanda.'),
+    });
+  }
+
+  solicitarCuenta(): void {
+    const c = this.sel();
+    if (!c) return;
+    this.error.set(null);
+    this.service.solicitarCuenta(c.id).subscribe({
+      next: (actualizada) => {
+        this.sel.set(actualizada);
+        this.cargarMesas();
+      },
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo solicitar la cuenta.'),
     });
   }
 }
