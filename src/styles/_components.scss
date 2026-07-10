@@ -143,6 +143,15 @@ textarea.ui-control {
   border-top: 1px solid var(--color-border);
   color: var(--color-ink-2);
 }
+// Contenedor para que las tablas anchas hagan scroll horizontal en móvil
+// en lugar de desbordar y romper el layout.
+.ui-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.ui-table-scroll .ui-table {
+  min-width: 460px;
+}
 
 // ---------- Badge de estado ----------
 .ui-badge {

@@ -78,22 +78,24 @@ import { AuthService } from '../../core/services/auth.service';
 
       <div class="ui-card">
         <h4>Zonas</h4>
-        <table class="ui-table">
-          <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
-          <tbody>
-            <tr *ngFor="let z of zonas()">
-              <td>{{ z.nombre }}</td>
-              <td>{{ z.descripcion }}</td>
-              <td><span class="ui-badge" [class.ui-badge--muted]="z.estado !== 'activo'">{{ z.estado }}</span></td>
-              <td>
-                <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="alternarEstadoZona(z)">
-                  {{ z.estado === 'activo' ? 'Desactivar' : 'Activar' }}
-                </button>
-              </td>
-            </tr>
-            <tr *ngIf="zonas().length === 0"><td colspan="4">No hay zonas.</td></tr>
-          </tbody>
-        </table>
+        <div class="ui-table-scroll">
+          <table class="ui-table">
+            <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let z of zonas()">
+                <td>{{ z.nombre }}</td>
+                <td>{{ z.descripcion }}</td>
+                <td><span class="ui-badge" [class.ui-badge--muted]="z.estado !== 'activo'">{{ z.estado }}</span></td>
+                <td>
+                  <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="alternarEstadoZona(z)">
+                    {{ z.estado === 'activo' ? 'Desactivar' : 'Activar' }}
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="zonas().length === 0"><td colspan="4">No hay zonas.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   `,
