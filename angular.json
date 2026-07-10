@@ -41,6 +41,14 @@
               "src/assets"
             ],
             "styles": [
+              "node_modules/@fontsource/figtree/latin-400.css",
+              "node_modules/@fontsource/figtree/latin-500.css",
+              "node_modules/@fontsource/figtree/latin-600.css",
+              "node_modules/@fontsource/figtree/latin-700.css",
+              "node_modules/@fontsource/figtree/latin-800.css",
+              "node_modules/@fontsource/jetbrains-mono/latin-400.css",
+              "node_modules/@fontsource/jetbrains-mono/latin-600.css",
+              "node_modules/@fontsource/jetbrains-mono/latin-700.css",
               "src/styles.scss"
             ],
             "scripts": [],
