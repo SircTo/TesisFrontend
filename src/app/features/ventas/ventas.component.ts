@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 
 import { VentasService } from './ventas.service';
 import { Venta } from '../../core/models/venta.model';
+import { ClpPipe } from '../../shared/pipes/clp.pipe';
 
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ClpPipe],
   template: `
     <div class="head">
       <h2>Ventas</h2>
@@ -24,10 +25,10 @@ import { Venta } from '../../core/models/venta.model';
           <tr *ngFor="let v of ventas()">
             <td>{{ v.id }}</td>
             <td>{{ v.comanda_id }}</td>
-            <td class="mono">{{ v.subtotal }}</td>
-            <td class="mono">{{ v.descuento_total }}</td>
-            <td class="mono">{{ v.propina }}</td>
-            <td class="mono">{{ v.total }}</td>
+            <td class="mono">{{ v.subtotal | clp }}</td>
+            <td class="mono">{{ v.descuento_total | clp }}</td>
+            <td class="mono">{{ v.propina | clp }}</td>
+            <td class="mono">{{ v.total | clp }}</td>
             <td>{{ v.created_at }}</td>
           </tr>
           <tr *ngIf="ventas().length === 0"><td colspan="7">No hay ventas registradas.</td></tr>

@@ -12,6 +12,7 @@ import { Categoria } from '../../core/models/categoria.model';
 import { TipoCliente } from '../../core/models/tipo-cliente.model';
 import { TipoPago } from '../../core/models/venta.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ClpPipe } from '../../shared/pipes/clp.pipe';
 
 /**
  * Panel de gestión de una comanda (se abre al tocar una mesa).
@@ -20,7 +21,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-comanda-panel',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ClpPipe],
   template: `
     <div class="panel" *ngIf="sel() as c">
       <header class="ph">
@@ -33,14 +34,6 @@ import { AuthService } from '../../core/services/auth.service';
       </header>
 
       <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
-
-      <label class="ui-field tc" *ngIf="c.estado === 'abierta'">
-        Tipo de cliente
-        <select class="ui-control" [value]="c.tipo_cliente_id ?? ''" (change)="cambiarTipoCliente($any($event.target).value)">
-          <option value="">— sin tipo —</option>
-          <option *ngFor="let t of tipos()" [value]="t.id">{{ t.nombre }} ({{ t.porcentaje_descuento }}%)</option>
-        </select>
-      </label>
 
       <!-- Catálogo: elegir productos tocándolos (solo comanda abierta) -->
       <div class="catalogo" *ngIf="c.estado === 'abierta'">
@@ -59,7 +52,7 @@ import { AuthService } from '../../core/services/auth.service';
         <div class="prod-grid">
           <button type="button" class="prod" *ngFor="let p of productosFiltrados()" (click)="agregar(p.id)">
             <span class="pnombre">{{ p.nombre }}</span>
-            <span class="pprecio mono">{{ p.precio }}</span>
+            <span class="pprecio mono">{{ p.precio | clp }}</span>
           </button>
         </div>
         <p class="empty" *ngIf="productosFiltrados().length === 0">No hay productos disponibles.</p>
@@ -84,8 +77,8 @@ import { AuthService } from '../../core/services/auth.service';
               </div>
               <ng-template #soloCant>{{ it.cantidad }}</ng-template>
             </td>
-            <td class="mono">{{ it.precio_unitario }}</td>
-            <td class="mono">{{ subtotalItem(it) }}</td>
+            <td class="mono">{{ it.precio_unitario | clp }}</td>
+            <td class="mono">{{ subtotalItem(it) | clp }}</td>
             <td *ngIf="c.estado === 'abierta'">
               <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
             </td>
@@ -94,10 +87,18 @@ import { AuthService } from '../../core/services/auth.service';
         </tbody>
       </table>
 
+      <label class="ui-field tc" *ngIf="c.estado === 'abierta'">
+        Tipo de cliente
+        <select class="ui-control" [value]="c.tipo_cliente_id ?? ''" (change)="cambiarTipoCliente($any($event.target).value)">
+          <option value="">— sin tipo —</option>
+          <option *ngFor="let t of tipos()" [value]="t.id">{{ t.nombre }} ({{ t.porcentaje_descuento }}%)</option>
+        </select>
+      </label>
+
       <div class="resumen mono">
-        <span>Subtotal: {{ c.resumen.subtotal }}</span>
-        <span>Descuento: {{ c.resumen.descuento_tipo_cliente }}</span>
-        <strong>Total: {{ c.resumen.total }}</strong>
+        <span>Subtotal: {{ c.resumen.subtotal | clp }}</span>
+        <span>Descuento: {{ c.resumen.descuento_tipo_cliente | clp }}</span>
+        <strong>Total: {{ c.resumen.total | clp }}</strong>
       </div>
 
       <div class="acciones">
@@ -138,7 +139,7 @@ import { AuthService } from '../../core/services/auth.service';
             <tbody>
               <tr *ngFor="let it of c.items">
                 <td>{{ it.producto_nombre }}</td>
-                <td class="mono">{{ montoProducto(it) }}</td>
+                <td class="mono">{{ montoProducto(it) | clp }}</td>
                 <td>
                   <select class="ui-control" (change)="asignar(it.id, $any($event.target).value)">
                     <option value="">—</option>
@@ -156,7 +157,7 @@ import { AuthService } from '../../core/services/auth.service';
           </table>
 
           <div class="mono totales">
-            Monto a pagar: <strong>{{ montoAPagar() }}</strong> · Suma de pagos: {{ sumaPagos() }}
+            Monto a pagar: <strong>{{ montoAPagar() | clp }}</strong> · Suma de pagos: {{ sumaPagos() | clp }}
           </div>
           <button class="ui-btn ui-btn--primary ui-btn--block" type="submit">Registrar cobro</button>
         </form>
