@@ -33,6 +33,11 @@ export class ComandasService {
     return this.http.get<ComandaDetallada>(`${this.base}/${id}`);
   }
 
+  buscarPorMesa(mesaId: number): Observable<Comanda[]> {
+    const params = new HttpParams().set('mesa_id', String(mesaId));
+    return this.http.get<Comanda[]>(this.base, { params });
+  }
+
   crear(datos: NuevaComanda): Observable<ComandaDetallada> {
     return this.http.post<ComandaDetallada>(this.base, datos);
   }

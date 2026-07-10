@@ -3,15 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ZonasMesasService } from './zonas-mesas.service';
+import { ComandasService } from '../comandas/comandas.service';
 import { Zona } from '../../core/models/zona.model';
 import { Mesa } from '../../core/models/mesa.model';
 import { AuthService } from '../../core/services/auth.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
+import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
 
 @Component({
   selector: 'app-zonas-mesas',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent],
+  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, ComandaPanelComponent],
   template: `
     <div class="head">
       <h2>Zonas y mesas</h2>
@@ -34,10 +36,10 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
 
     <div class="canvas">
       <div class="grid">
-        <div class="mesa" [ngClass]="m.estado" *ngFor="let m of mesasFiltradas()">
+        <button class="mesa" type="button" [ngClass]="m.estado" *ngFor="let m of mesasFiltradas()" (click)="abrirMesa(m)">
           <span class="num">{{ m.numero }}</span>
           <span class="est">{{ m.estado }}</span>
-        </div>
+        </button>
       </div>
       <p class="empty" *ngIf="mesasFiltradas().length === 0">No hay mesas en esta zona.</p>
     </div>
@@ -46,6 +48,18 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
       <span><i class="dot libre"></i> Libre</span>
       <span><i class="dot ocupada"></i> Ocupada</span>
       <span><i class="dot pagando"></i> Pagando</span>
+    </div>
+
+    <!-- Panel de comanda (bottom sheet) al tocar una mesa -->
+    <div class="sheet-backdrop" *ngIf="panelComandaId() !== null" (click)="cerrarPanel()">
+      <div class="sheet" (click)="$event.stopPropagation()">
+        <app-comanda-panel
+          [comandaId]="panelComandaId()!"
+          [mesaNumero]="panelMesaNumero()"
+          (cerrar)="cerrarPanel()"
+          (cambiado)="onComandaCambiada()"
+        ></app-comanda-panel>
+      </div>
     </div>
 
     <!-- Administración (solo administrador) -->
@@ -116,7 +130,10 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
         aspect-ratio: 1 / 1; min-height: 116px; border-radius: var(--radius-sm);
         border: 1px solid var(--color-border); background: var(--color-surface);
         padding: 12px; display: flex; flex-direction: column; justify-content: space-between;
+        font: inherit; text-align: left; cursor: pointer; width: 100%;
       }
+      .mesa:hover { border-color: var(--color-navy); }
+      .mesa:focus-visible { outline: 3px solid rgba(29, 53, 87, 0.35); outline-offset: 2px; }
       .mesa .num { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-ink-2); }
       .mesa .est { font-size: 0.8rem; color: var(--color-muted); text-transform: capitalize; }
       .mesa.libre .num { color: var(--color-muted); }
@@ -143,6 +160,18 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
       .ui-card form { display: flex; flex-direction: column; gap: 10px; }
       .ui-card form .ui-btn { align-self: flex-start; }
 
+      // Bottom sheet del panel de comanda
+      .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.4); display: flex; align-items: flex-end; }
+      .sheet {
+        width: 100%; max-height: 85vh; overflow-y: auto;
+        background: var(--color-surface); border-radius: 16px 16px 0 0;
+        box-shadow: var(--shadow-overlay); padding: 18px;
+      }
+      @media (min-width: 720px) {
+        .sheet-backdrop { align-items: center; justify-content: center; padding: 24px; }
+        .sheet { max-width: 640px; max-height: 88vh; border-radius: var(--radius-md); }
+      }
+
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     `,
   ],
@@ -150,12 +179,17 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
 export class ZonasMesasComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(ZonasMesasService);
+  private readonly comandas = inject(ComandasService);
   readonly auth = inject(AuthService);
 
   readonly zonas = signal<Zona[]>([]);
   readonly mesas = signal<Mesa[]>([]);
   readonly error = signal<string | null>(null);
   readonly zonaFiltro = signal<number | null>(null);
+
+  // Panel de comanda (bottom sheet)
+  readonly panelComandaId = signal<number | null>(null);
+  readonly panelMesaNumero = signal<number | undefined>(undefined);
 
   readonly formZona = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],
@@ -174,6 +208,43 @@ export class ZonasMesasComponent implements OnInit {
 
   seleccionarZona(id: number | null): void {
     this.zonaFiltro.set(id);
+  }
+
+  // Al tocar una mesa: crear comanda (si libre) o abrir la activa (si ocupada).
+  abrirMesa(m: Mesa): void {
+    if (!this.auth.tieneRol('garzon', 'administrador')) return;
+    this.error.set(null);
+    this.panelMesaNumero.set(m.numero);
+
+    if (m.estado === 'libre') {
+      this.comandas.crear({ mesa_id: m.id }).subscribe({
+        next: (c) => {
+          this.panelComandaId.set(c.id);
+          this.cargarMesas();
+        },
+        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear la comanda.'),
+      });
+    } else {
+      this.comandas.buscarPorMesa(m.id).subscribe({
+        next: (lista) => {
+          const activa = lista.find(
+            (c) => c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada'
+          );
+          if (activa) this.panelComandaId.set(activa.id);
+          else this.error.set('No se encontró una comanda activa para esta mesa.');
+        },
+        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo abrir la comanda.'),
+      });
+    }
+  }
+
+  cerrarPanel(): void {
+    this.panelComandaId.set(null);
+    this.cargarMesas();
+  }
+
+  onComandaCambiada(): void {
+    this.cargarMesas();
   }
 
   mesasFiltradas(): Mesa[] {
