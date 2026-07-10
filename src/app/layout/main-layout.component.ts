@@ -26,13 +26,12 @@ import { AuthService } from '../core/services/auth.service';
 
       <nav class="nav">
         <a routerLink="/inicio" routerLinkActive="on">Inicio</a>
-        <a routerLink="/comandas" routerLinkActive="on">Comandas</a>
         <a routerLink="/mesas" routerLinkActive="on">Zonas y mesas</a>
         <a routerLink="/inventario" routerLinkActive="on">Inventario</a>
         <a *ngIf="auth.tieneRol('jefe_cocina', 'administrador')" routerLink="/revision-inventario" routerLinkActive="on">
           Revisión de inventario
         </a>
-        <a *ngIf="auth.tieneRol('garzon', 'administrador')" routerLink="/ventas" routerLinkActive="on">Ventas</a>
+        <a *ngIf="auth.tieneRol('administrador')" routerLink="/ventas" routerLinkActive="on">Ventas</a>
         <a *ngIf="auth.tieneRol('administrador')" routerLink="/reportes" routerLinkActive="on">Reportes</a>
         <a *ngIf="auth.tieneRol('administrador')" routerLink="/usuarios" routerLinkActive="on">Usuarios</a>
         <a *ngIf="auth.tieneRol('administrador')" routerLink="/tipos-cliente" routerLinkActive="on">Tipos de cliente</a>

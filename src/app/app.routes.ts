@@ -21,10 +21,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inicio/inicio.component').then((m) => m.InicioComponent),
       },
       {
-        path: 'comandas',
-        loadComponent: () => import('./features/comandas/comandas.component').then((m) => m.ComandasComponent),
-      },
-      {
         path: 'mesas',
         loadComponent: () => import('./features/zonas-mesas/zonas-mesas.component').then((m) => m.ZonasMesasComponent),
       },
@@ -41,7 +37,7 @@ export const routes: Routes = [
       // Secciones exclusivas del administrador.
       {
         path: 'ventas',
-        canActivate: [rolGuard('garzon', 'administrador')],
+        canActivate: [rolGuard('administrador')],
         loadComponent: () => import('./features/ventas/ventas.component').then((m) => m.VentasComponent),
       },
       {
