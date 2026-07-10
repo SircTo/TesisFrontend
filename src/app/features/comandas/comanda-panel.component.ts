@@ -8,14 +8,14 @@ import { InventarioService } from '../inventario/inventario.service';
 import { TiposClienteService } from '../tipos-cliente/tipos-cliente.service';
 import { ComandaDetallada, ComandaItem, EstadoComanda } from '../../core/models/comanda.model';
 import { Producto } from '../../core/models/producto.model';
+import { Categoria } from '../../core/models/categoria.model';
 import { TipoCliente } from '../../core/models/tipo-cliente.model';
 import { TipoPago } from '../../core/models/venta.model';
 import { AuthService } from '../../core/services/auth.service';
 
 /**
  * Panel de gestión de una comanda (se abre al tocar una mesa).
- * Cubre agregar/quitar productos, tipo de cliente, cambios de estado,
- * solicitar cuenta, anular y el cobro con pago dividido.
+ * Los productos se añaden tocándolos en el catálogo; la cantidad se ajusta con − / +.
  */
 @Component({
   selector: 'app-comanda-panel',
@@ -42,25 +42,55 @@ import { AuthService } from '../../core/services/auth.service';
         </select>
       </label>
 
+      <!-- Catálogo: elegir productos tocándolos (solo comanda abierta) -->
+      <div class="catalogo" *ngIf="c.estado === 'abierta'">
+        <div class="cat-pills">
+          <button type="button" class="ui-pill" [class.on]="categoriaFiltro() === null" (click)="categoriaFiltro.set(null)">Todas</button>
+          <button
+            type="button"
+            class="ui-pill"
+            *ngFor="let cat of categorias()"
+            [class.on]="categoriaFiltro() === cat.id"
+            (click)="categoriaFiltro.set(cat.id)"
+          >
+            {{ cat.nombre }}
+          </button>
+        </div>
+        <div class="prod-grid">
+          <button type="button" class="prod" *ngFor="let p of productosFiltrados()" (click)="agregar(p.id)">
+            <span class="pnombre">{{ p.nombre }}</span>
+            <span class="pprecio mono">{{ p.precio }}</span>
+          </button>
+        </div>
+        <p class="empty" *ngIf="productosFiltrados().length === 0">No hay productos disponibles.</p>
+      </div>
+
+      <!-- Productos de la comanda -->
       <table class="ui-table">
         <thead>
           <tr>
-            <th>Producto</th><th>Cant.</th><th>Precio</th><th>Desc.%</th><th>Subtotal</th>
+            <th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th>
             <th *ngIf="c.estado === 'abierta'"></th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let it of c.items">
             <td>{{ it.producto_nombre }}</td>
-            <td>{{ it.cantidad }}</td>
+            <td>
+              <div class="qty" *ngIf="c.estado === 'abierta'; else soloCant">
+                <button type="button" class="qbtn" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
+                <span class="qval">{{ it.cantidad }}</span>
+                <button type="button" class="qbtn" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
+              </div>
+              <ng-template #soloCant>{{ it.cantidad }}</ng-template>
+            </td>
             <td class="mono">{{ it.precio_unitario }}</td>
-            <td>{{ it.descuento_porcentaje }}</td>
             <td class="mono">{{ subtotalItem(it) }}</td>
             <td *ngIf="c.estado === 'abierta'">
-              <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" (click)="quitarItem(it.id)">Quitar</button>
+              <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
             </td>
           </tr>
-          <tr *ngIf="c.items.length === 0"><td colspan="6">Sin productos.</td></tr>
+          <tr *ngIf="c.items.length === 0"><td colspan="5">Aún no hay productos.</td></tr>
         </tbody>
       </table>
 
@@ -69,16 +99,6 @@ import { AuthService } from '../../core/services/auth.service';
         <span>Descuento: {{ c.resumen.descuento_tipo_cliente }}</span>
         <strong>Total: {{ c.resumen.total }}</strong>
       </div>
-
-      <form class="add" *ngIf="c.estado === 'abierta'" [formGroup]="formItem" (ngSubmit)="agregarItem()">
-        <select class="ui-control" formControlName="productoId">
-          <option [ngValue]="null" disabled>Producto…</option>
-          <option *ngFor="let p of productosDisponibles()" [ngValue]="p.id">{{ p.nombre }} (stock {{ p.stock }})</option>
-        </select>
-        <input class="ui-control" type="number" formControlName="cantidad" placeholder="Cant." />
-        <input class="ui-control" type="number" formControlName="descuentoPorcentaje" placeholder="Desc.%" />
-        <button class="ui-btn ui-btn--primary" type="submit">Agregar</button>
-      </form>
 
       <div class="acciones">
         <button class="ui-btn ui-btn--primary" type="button" *ngIf="c.estado === 'abierta'" (click)="cambiarEstado('en_preparacion')">
@@ -153,11 +173,29 @@ import { AuthService } from '../../core/services/auth.service';
       .estado.pagada { color: var(--color-muted); background: var(--color-canvas); }
       .x { border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--color-muted); cursor: pointer; padding: 4px 8px; }
       .tc { max-width: 320px; margin-bottom: 14px; }
+
+      .catalogo { margin: 12px 0 16px; }
+      .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+      .prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px; }
+      .prod {
+        display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left;
+        min-height: 58px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+        background: var(--color-surface); font: inherit; cursor: pointer;
+      }
+      .prod:hover { border-color: var(--color-navy); background: var(--color-canvas); }
+      .prod .pnombre { font-weight: 600; font-size: 0.9rem; line-height: 1.15; }
+      .prod .pprecio { font-size: 0.8rem; color: var(--color-muted); }
+      .empty { color: var(--color-muted); font-size: 0.9rem; }
+
+      .qty { display: inline-flex; align-items: center; gap: 8px; }
+      .qbtn {
+        width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 8px;
+        background: var(--color-surface); color: var(--color-navy); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer;
+      }
+      .qbtn:hover { background: var(--color-canvas); }
+      .qval { min-width: 22px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
       .resumen { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
-      .add { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-      .add .ui-control { min-width: 0; }
-      .add select.ui-control { flex: 2 1 160px; }
-      .add input.ui-control { flex: 1 1 80px; }
       .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
       .cobro { border-top: 1px solid var(--color-border); margin-top: 16px; padding-top: 14px; }
       .cobro h4 { margin: 0 0 12px; font-size: 0.95rem; font-weight: 700; }
@@ -187,16 +225,12 @@ export class ComandaPanelComponent implements OnInit {
 
   readonly sel = signal<ComandaDetallada | null>(null);
   readonly productos = signal<Producto[]>([]);
+  readonly categorias = signal<Categoria[]>([]);
+  readonly categoriaFiltro = signal<number | null>(null);
   readonly tipos = signal<TipoCliente[]>([]);
   readonly error = signal<string | null>(null);
   readonly asignaciones = signal<Record<number, number | null>>({});
   private contadorPago = 0;
-
-  readonly formItem = this.fb.nonNullable.group({
-    productoId: [null as number | null, [Validators.required]],
-    cantidad: [1 as number | null, [Validators.required, Validators.min(1)]],
-    descuentoPorcentaje: [0 as number | null, [Validators.min(0), Validators.max(100)]],
-  });
 
   readonly formCobro = this.fb.group({
     propina: this.fb.control<number | null>(0, [Validators.min(0)]),
@@ -210,6 +244,7 @@ export class ComandaPanelComponent implements OnInit {
   ngOnInit(): void {
     this.cargar();
     this.inventarioService.listarProductos().subscribe({ next: (l) => this.productos.set(l), error: () => {} });
+    this.inventarioService.listarCategorias().subscribe({ next: (l) => this.categorias.set(l), error: () => {} });
     this.tiposService.listar().subscribe({ next: (l) => this.tipos.set(l), error: () => {} });
   }
 
@@ -221,8 +256,11 @@ export class ComandaPanelComponent implements OnInit {
     return c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada';
   }
 
-  productosDisponibles(): Producto[] {
-    return this.productos().filter((p) => p.disponibilidad && p.estado === 'activo');
+  productosFiltrados(): Producto[] {
+    const cat = this.categoriaFiltro();
+    return this.productos().filter(
+      (p) => p.disponibilidad && p.estado === 'activo' && (cat === null || p.categoria_id === cat)
+    );
   }
 
   subtotalItem(it: ComandaItem): number {
@@ -258,26 +296,29 @@ export class ComandaPanelComponent implements OnInit {
     });
   }
 
-  agregarItem(): void {
-    if (this.formItem.invalid) {
-      this.formItem.markAllAsTouched();
-      return;
-    }
-    const v = this.formItem.getRawValue();
+  // Añade un producto (o suma 1 si ya está).
+  agregar(productoId: number): void {
     this.error.set(null);
-    this.service
-      .agregarItem(this.comandaId, {
-        producto_id: v.productoId as number,
-        cantidad: v.cantidad as number,
-        descuento_porcentaje: v.descuentoPorcentaje ?? 0,
-      })
-      .subscribe({
-        next: (c) => {
-          this.tras(c);
-          this.formItem.reset({ cantidad: 1, descuentoPorcentaje: 0 });
-        },
-        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo agregar el producto.'),
+    this.service.agregarItem(this.comandaId, { producto_id: productoId, cantidad: 1 }).subscribe({
+      next: (c) => this.tras(c),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo agregar el producto.'),
+    });
+  }
+
+  incrementar(it: ComandaItem): void {
+    this.agregar(it.producto_id);
+  }
+
+  decrementar(it: ComandaItem): void {
+    if (it.cantidad > 1) {
+      this.error.set(null);
+      this.service.actualizarCantidadItem(this.comandaId, it.id, it.cantidad - 1).subscribe({
+        next: (c) => this.tras(c),
+        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar la cantidad.'),
       });
+    } else {
+      this.quitarItem(it.id);
+    }
   }
 
   quitarItem(itemId: number): void {
