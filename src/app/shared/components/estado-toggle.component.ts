@@ -15,9 +15,10 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       type="button"
       class="toggle"
       [class.on]="activo"
+      [disabled]="disabled"
       [attr.aria-label]="activo ? 'Desactivar' : 'Activar'"
       [attr.aria-pressed]="activo"
-      [attr.title]="activo ? 'Desactivar' : 'Activar'"
+      [attr.title]="disabled ? null : activo ? 'Desactivar' : 'Activar'"
       (click)="toggle.emit()"
     >
       <svg viewBox="0 0 36 20" width="36" height="20" aria-hidden="true">
@@ -44,6 +45,10 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       .toggle:focus-visible {
         outline: 3px solid rgba(29, 53, 87, 0.35);
         outline-offset: 2px;
+      }
+      .toggle:disabled {
+        cursor: default;
+        opacity: 0.45;
       }
 
       .track {
@@ -75,5 +80,6 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 })
 export class EstadoToggleComponent {
   @Input() activo = false;
+  @Input() disabled = false;
   @Output() toggle = new EventEmitter<void>();
 }
