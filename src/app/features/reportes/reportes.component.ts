@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 
 import {
   IngresosReporte,
@@ -9,193 +10,352 @@ import {
   ReporteVenta,
   StockItem,
 } from './reportes.service';
+import { InventarioService } from '../inventario/inventario.service';
+import { UsuariosService } from '../usuarios/usuarios.service';
+import { ClpPipe } from '../../shared/pipes/clp.pipe';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { DatePickerComponent } from '../../shared/components/date-picker.component';
+import { PaginacionComponent } from '../../shared/components/paginacion.component';
+
+type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimientos';
 
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule],
-  // HTML plano y sin estilos a propósito: el diseño se define más adelante.
+  imports: [CommonModule, ReactiveFormsModule, ClpPipe, SelectComponent, DatePickerComponent, PaginacionComponent],
   template: `
-    <h2>Reportes</h2>
-    <p *ngIf="error()">{{ error() }}</p>
+    <div class="head">
+      <h2>Reportes</h2>
+      <p class="sub">Elige el tipo de reporte y aplica los filtros que necesites.</p>
+    </div>
 
-    <section>
-      <h3>Reporte de ventas</h3>
-      <div>
-        Desde <input #vDesde type="date" />
-        Hasta <input #vHasta type="date" />
-        Producto ID <input #vProd type="number" />
-        Usuario ID <input #vUser type="number" />
-        <button type="button" (click)="consultarVentas(vDesde.value, vHasta.value, vProd.value, vUser.value)">
-          Consultar
+    <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
+
+    <!-- Selector + filtros -->
+    <section class="ui-card panel">
+      <label class="ui-field tipo">
+        Tipo de reporte
+        <app-select [options]="tipoOptions" [value]="tipo()" (valueChange)="cambiarTipo($any($event))"></app-select>
+      </label>
+
+      <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar()">
+        <label class="ui-field campo-select" *ngIf="tipo() !== 'stock'">
+          Desde <app-date-picker placeholder="Cualquiera" formControlName="desde"></app-date-picker>
+        </label>
+        <label class="ui-field campo-select" *ngIf="tipo() !== 'stock'">
+          Hasta <app-date-picker placeholder="Cualquiera" formControlName="hasta"></app-date-picker>
+        </label>
+        <label class="ui-field campo-select" *ngIf="tipo() === 'ventas'">
+          Producto
+          <app-select [options]="productoOptions()" placeholder="Todos" formControlName="productoId"></app-select>
+        </label>
+        <label class="ui-field campo-select" *ngIf="tipo() === 'ventas' || tipo() === 'movimientos'">
+          Usuario
+          <app-select [options]="usuarioOptions()" placeholder="Todos" formControlName="usuarioId"></app-select>
+        </label>
+        <label class="ui-field campo-select" *ngIf="tipo() === 'stock'">
+          Área
+          <app-select [options]="areaOptions" formControlName="area"></app-select>
+        </label>
+        <label class="ui-check chk-bajo" *ngIf="tipo() === 'stock'">
+          <input type="checkbox" formControlName="bajoMinimo" /> Solo bajo mínimo
+        </label>
+        <label class="ui-field campo-select" *ngIf="tipo() === 'movimientos'">
+          Por página
+          <app-select
+            [options]="porPaginaOptions"
+            [value]="pageSize()"
+            (valueChange)="cambiarTamanoPagina($any($event))"
+          ></app-select>
+        </label>
+
+        <button class="ui-btn ui-btn--primary" type="submit" [disabled]="cargando()">
+          {{ cargando() ? 'Consultando…' : 'Consultar' }}
         </button>
-      </div>
-      <table>
+      </form>
+    </section>
+
+    <!-- Resultados -->
+    <section class="ui-card">
+      <!-- Ventas -->
+      <table class="ui-table ui-table--cards" *ngIf="tipo() === 'ventas'">
         <thead>
-          <tr><th>#</th><th>Fecha</th><th>Mesa</th><th>Usuario</th><th>Tipo cliente</th><th>Total</th><th>Propina</th><th>Pagos</th></tr>
+          <tr>
+            <th>Fecha</th><th>Mesa</th><th>Usuario</th><th>Tipo cliente</th>
+            <th>Total</th><th>Propina</th><th>Pagos</th>
+          </tr>
         </thead>
         <tbody>
           <tr *ngFor="let v of ventas()">
-            <td>{{ v.id }}</td>
-            <td>{{ v.fecha }}</td>
-            <td>{{ v.mesa_numero }}</td>
-            <td>{{ v.usuario }}</td>
-            <td>{{ v.tipo_cliente ?? '—' }}</td>
-            <td>{{ v.total }}</td>
-            <td>{{ v.propina }}</td>
-            <td>{{ v.tipos_pago ?? '—' }}</td>
+            <td data-label="Fecha">{{ v.fecha | date: 'dd/MM/yyyy' }}</td>
+            <td data-label="Mesa">{{ v.mesa_numero }}</td>
+            <td data-label="Usuario">{{ v.usuario }}</td>
+            <td data-label="Tipo cliente">{{ v.tipo_cliente ?? '—' }}</td>
+            <td data-label="Total" class="mono">{{ v.total | clp }}</td>
+            <td data-label="Propina" class="mono">{{ v.propina | clp }}</td>
+            <td data-label="Pagos">{{ v.tipos_pago ?? '—' }}</td>
           </tr>
-          <tr *ngIf="ventas().length === 0"><td colspan="8">Sin resultados.</td></tr>
+          <tr *ngIf="ventas().length === 0"><td colspan="7" class="muted ui-cell-full">{{ vacio() }}</td></tr>
         </tbody>
       </table>
-    </section>
 
-    <section>
-      <h3>Productos más vendidos</h3>
-      <div>
-        Desde <input #mDesde type="date" />
-        Hasta <input #mHasta type="date" />
-        <button type="button" (click)="consultarMasVendidos(mDesde.value, mHasta.value)">Consultar</button>
-      </div>
-      <table>
+      <!-- Productos más vendidos -->
+      <table class="ui-table ui-table--cards" *ngIf="tipo() === 'mas-vendidos'">
         <thead><tr><th>Producto</th><th>Cantidad vendida</th><th>Total bruto</th></tr></thead>
         <tbody>
           <tr *ngFor="let p of masVendidos()">
-            <td>{{ p.nombre }}</td>
-            <td>{{ p.cantidad_vendida }}</td>
-            <td>{{ p.total_bruto }}</td>
+            <td data-label="Producto">{{ p.nombre }}</td>
+            <td data-label="Cantidad vendida" class="mono">{{ p.cantidad_vendida }}</td>
+            <td data-label="Total bruto" class="mono">{{ p.total_bruto | clp }}</td>
           </tr>
-          <tr *ngIf="masVendidos().length === 0"><td colspan="3">Sin resultados.</td></tr>
+          <tr *ngIf="masVendidos().length === 0"><td colspan="3" class="muted ui-cell-full">{{ vacio() }}</td></tr>
         </tbody>
       </table>
-    </section>
 
-    <section>
-      <h3>Ingresos</h3>
-      <div>
-        Desde <input #iDesde type="date" />
-        Hasta <input #iHasta type="date" />
-        <button type="button" (click)="consultarIngresos(iDesde.value, iHasta.value)">Consultar</button>
-      </div>
-      <div *ngIf="ingresos() as ing">
-        <p>
-          Ventas: {{ ing.resumen.cantidad_ventas }}
-          | Ingresos totales: {{ ing.resumen.ingresos_totales }}
-          | Propinas: {{ ing.resumen.propinas_totales }}
-        </p>
-        <table>
+      <!-- Ingresos -->
+      <div *ngIf="tipo() === 'ingresos'">
+        <div class="tiles" *ngIf="ingresos() as ing">
+          <div class="tile">
+            <span class="t-label">Ventas</span>
+            <strong class="t-val mono">{{ ing.resumen.cantidad_ventas }}</strong>
+          </div>
+          <div class="tile">
+            <span class="t-label">Ingresos totales</span>
+            <strong class="t-val mono">{{ ing.resumen.ingresos_totales | clp }}</strong>
+          </div>
+          <div class="tile">
+            <span class="t-label">Propinas</span>
+            <strong class="t-val mono">{{ ing.resumen.propinas_totales | clp }}</strong>
+          </div>
+        </div>
+        <table class="ui-table ui-table--cards" *ngIf="ingresos() as ing">
           <thead><tr><th>Tipo de pago</th><th>Monto</th></tr></thead>
           <tbody>
-            <tr *ngFor="let t of ing.por_tipo_pago"><td>{{ t.tipo_pago }}</td><td>{{ t.monto }}</td></tr>
-            <tr *ngIf="ing.por_tipo_pago.length === 0"><td colspan="2">Sin pagos.</td></tr>
+            <tr *ngFor="let t of ing.por_tipo_pago">
+              <td data-label="Tipo de pago">{{ t.tipo_pago }}</td>
+              <td data-label="Monto" class="mono">{{ t.monto | clp }}</td>
+            </tr>
+            <tr *ngIf="ing.por_tipo_pago.length === 0"><td colspan="2" class="muted ui-cell-full">Sin pagos.</td></tr>
           </tbody>
         </table>
+        <p class="muted" *ngIf="!ingresos()">{{ vacio() }}</p>
       </div>
-    </section>
 
-    <section>
-      <h3>Stock actual</h3>
-      <div>
-        Área
-        <select #sArea>
-          <option value="">Todas</option>
-          <option value="cocina">Cocina</option>
-          <option value="barra">Barra</option>
-        </select>
-        <label><input #sBajo type="checkbox" /> Solo bajo mínimo</label>
-        <button type="button" (click)="consultarStock(sArea.value, sBajo.checked)">Consultar</button>
-      </div>
-      <table>
-        <thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th><th>Mínimo</th><th>Área</th><th>Bajo mínimo</th></tr></thead>
+      <!-- Stock actual -->
+      <table class="ui-table ui-table--cards" *ngIf="tipo() === 'stock'">
+        <thead>
+          <tr><th>Producto</th><th>Categoría</th><th>Stock</th><th>Mínimo</th><th>Área</th><th>Bajo mínimo</th></tr>
+        </thead>
         <tbody>
           <tr *ngFor="let s of stock()">
-            <td>{{ s.nombre }}</td>
-            <td>{{ s.categoria ?? '—' }}</td>
-            <td>{{ s.stock }}</td>
-            <td>{{ s.stock_minimo }}</td>
-            <td>{{ s.area }}</td>
-            <td>{{ s.bajo_minimo ? 'Sí' : 'No' }}</td>
+            <td data-label="Producto">{{ s.nombre }}</td>
+            <td data-label="Categoría">{{ s.categoria ?? '—' }}</td>
+            <td data-label="Stock" class="mono" [class.bajo]="s.bajo_minimo">{{ s.stock }}</td>
+            <td data-label="Mínimo" class="mono">{{ s.stock_minimo }}</td>
+            <td data-label="Área">{{ s.area === 'barra' ? 'Barra' : 'Cocina' }}</td>
+            <td data-label="Bajo mínimo">
+              <span class="ui-badge" [ngClass]="s.bajo_minimo ? 'ui-badge--muted' : ''">
+                {{ s.bajo_minimo ? 'Sí' : 'No' }}
+              </span>
+            </td>
           </tr>
-          <tr *ngIf="stock().length === 0"><td colspan="6">Sin resultados.</td></tr>
+          <tr *ngIf="stock().length === 0"><td colspan="6" class="muted ui-cell-full">{{ vacio() }}</td></tr>
         </tbody>
       </table>
-    </section>
 
-    <section>
-      <h3>Historial de movimientos</h3>
-      <div>
-        Usuario ID <input #moUser type="number" />
-        Desde <input #moDesde type="date" />
-        Hasta <input #moHasta type="date" />
-        <button type="button" (click)="consultarMovimientos(moUser.value, moDesde.value, moHasta.value)">Consultar</button>
-      </div>
-      <table>
+      <!-- Historial de movimientos -->
+      <table class="ui-table ui-table--cards" *ngIf="tipo() === 'movimientos'">
         <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th></tr></thead>
         <tbody>
           <tr *ngFor="let m of movimientos()">
-            <td>{{ m.created_at }}</td>
-            <td>{{ m.usuario ?? '—' }}</td>
-            <td>{{ m.accion }}</td>
-            <td>{{ m.entidad }}</td>
-            <td>{{ m.detalle }}</td>
+            <td data-label="Fecha">{{ m.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td data-label="Usuario">{{ m.usuario ?? '—' }}</td>
+            <td data-label="Acción">{{ m.accion }}</td>
+            <td data-label="Entidad">{{ m.entidad }}</td>
+            <td data-label="Detalle">{{ m.detalle }}</td>
           </tr>
-          <tr *ngIf="movimientos().length === 0"><td colspan="5">Sin resultados.</td></tr>
+          <tr *ngIf="movimientos().length === 0"><td colspan="5" class="muted ui-cell-full">{{ vacio() }}</td></tr>
         </tbody>
       </table>
+
+      <app-paginacion
+        *ngIf="esPaginado()"
+        [page]="page()"
+        [total]="total()"
+        [pageSize]="pageSize()"
+        (pageChange)="irAPagina($event)"
+      ></app-paginacion>
     </section>
   `,
+  styles: [
+    `
+      .head { margin-bottom: 14px; }
+      h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+      .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
+
+      .panel { margin-bottom: 16px; }
+      .tipo { max-width: 320px; margin-bottom: 14px; }
+      .filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+      .filtros .ui-field { min-width: 150px; }
+      .filtros .campo-select { min-width: 200px; }
+      .chk-bajo { align-self: flex-end; min-height: 46px; }
+
+      .muted { color: var(--color-muted); font-size: 0.9rem; }
+      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      td.bajo { color: var(--color-danger-strong); font-weight: 700; }
+
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+      .tile { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 12px 14px; }
+      .t-label { display: block; font-size: 0.78rem; color: var(--color-muted); font-weight: 600; }
+      .t-val { display: block; margin-top: 4px; font-size: 1.25rem; }
+    `,
+  ],
 })
-export class ReportesComponent {
+export class ReportesComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
   private readonly service = inject(ReportesService);
+  private readonly inventario = inject(InventarioService);
+  private readonly usuariosService = inject(UsuariosService);
+
+  readonly tipo = signal<TipoReporte>('ventas');
+  readonly cargando = signal(false);
+  readonly consultado = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly page = signal(1);
+  readonly total = signal(0);
+  // Tamaño de página: 20 por defecto; en Movimientos arranca en 10 y es configurable.
+  readonly pageSize = signal(20);
+
+  readonly porPaginaOptions: SelectOption[] = [
+    { value: 10, label: '10 por página' },
+    { value: 20, label: '20 por página' },
+    { value: 50, label: '50 por página' },
+    { value: 100, label: '100 por página' },
+  ];
 
   readonly ventas = signal<ReporteVenta[]>([]);
   readonly masVendidos = signal<ProductoVendido[]>([]);
   readonly ingresos = signal<IngresosReporte | null>(null);
   readonly stock = signal<StockItem[]>([]);
   readonly movimientos = signal<MovimientoReporte[]>([]);
-  readonly error = signal<string | null>(null);
 
-  private fallo(mensaje: string) {
-    return (err: { error?: { message?: string } }) => this.error.set(err?.error?.message ?? mensaje);
-  }
+  private readonly productos = signal<SelectOption[]>([{ value: null, label: 'Todos los productos' }]);
+  private readonly usuarios = signal<SelectOption[]>([{ value: null, label: 'Todos los usuarios' }]);
 
-  consultarVentas(desde: string, hasta: string, productoId: string, usuarioId: string): void {
-    this.error.set(null);
-    this.service.ventas({ desde, hasta, producto_id: productoId, usuario_id: usuarioId }).subscribe({
-      next: (l) => this.ventas.set(l),
-      error: this.fallo('No se pudo obtener el reporte de ventas.'),
+  readonly tipoOptions: SelectOption[] = [
+    { value: 'ventas', label: 'Ventas' },
+    { value: 'mas-vendidos', label: 'Productos más vendidos' },
+    { value: 'ingresos', label: 'Ingresos' },
+    { value: 'stock', label: 'Stock actual' },
+    { value: 'movimientos', label: 'Historial de movimientos' },
+  ];
+  readonly areaOptions: SelectOption[] = [
+    { value: null, label: 'Todas' },
+    { value: 'cocina', label: 'Cocina' },
+    { value: 'barra', label: 'Barra' },
+  ];
+
+  readonly filtros = this.fb.group({
+    desde: [''],
+    hasta: [''],
+    productoId: [null as number | null],
+    usuarioId: [null as number | null],
+    area: [null as string | null],
+    bajoMinimo: [false],
+  });
+
+  ngOnInit(): void {
+    this.inventario.listarProductos().subscribe({
+      next: (l) => this.productos.set([{ value: null, label: 'Todos los productos' }, ...l.map((p) => ({ value: p.id, label: p.nombre }))]),
+      error: () => {},
+    });
+    this.usuariosService.listar().subscribe({
+      next: (l) => this.usuarios.set([{ value: null, label: 'Todos los usuarios' }, ...l.map((u) => ({ value: u.id, label: u.nombre }))]),
+      error: () => {},
     });
   }
 
-  consultarMasVendidos(desde: string, hasta: string): void {
-    this.error.set(null);
-    this.service.productosMasVendidos({ desde, hasta }).subscribe({
-      next: (l) => this.masVendidos.set(l),
-      error: this.fallo('No se pudo obtener el reporte de productos más vendidos.'),
-    });
+  productoOptions(): SelectOption[] {
+    return this.productos();
+  }
+  usuarioOptions(): SelectOption[] {
+    return this.usuarios();
   }
 
-  consultarIngresos(desde: string, hasta: string): void {
-    this.error.set(null);
-    this.service.ingresos({ desde, hasta }).subscribe({
-      next: (r) => this.ingresos.set(r),
-      error: this.fallo('No se pudo obtener el reporte de ingresos.'),
-    });
+  vacio(): string {
+    return this.consultado() ? 'Sin resultados.' : 'Aplica un filtro y presiona Consultar.';
   }
 
-  consultarStock(area: string, bajoMinimo: boolean): void {
-    this.error.set(null);
-    this.service.stock({ area, bajo_minimo: bajoMinimo ? 'true' : '' }).subscribe({
-      next: (l) => this.stock.set(l),
-      error: this.fallo('No se pudo obtener el reporte de stock.'),
-    });
+  // Reportes con paginación del lado del servidor.
+  esPaginado(): boolean {
+    return this.tipo() === 'ventas' || this.tipo() === 'stock' || this.tipo() === 'movimientos';
   }
 
-  consultarMovimientos(usuarioId: string, desde: string, hasta: string): void {
+  cambiarTipo(t: TipoReporte): void {
+    this.tipo.set(t);
+    this.consultado.set(false);
+    this.page.set(1);
+    this.total.set(0);
+    this.pageSize.set(t === 'movimientos' ? 10 : 20);
     this.error.set(null);
-    this.service.movimientos({ usuario_id: usuarioId, desde, hasta }).subscribe({
-      next: (l) => this.movimientos.set(l),
-      error: this.fallo('No se pudo obtener el historial de movimientos.'),
-    });
+  }
+
+  cambiarTamanoPagina(n: number): void {
+    this.pageSize.set(Number(n));
+    this.buscar();
+  }
+
+  // Botón Consultar / cambio de filtros: siempre vuelve a la página 1.
+  buscar(): void {
+    this.page.set(1);
+    this.cargar();
+  }
+
+  irAPagina(n: number): void {
+    this.page.set(n);
+    this.cargar();
+  }
+
+  private cargar(): void {
+    const f = this.filtros.getRawValue();
+    const pag = { page: this.page(), pageSize: this.pageSize() };
+    this.error.set(null);
+    this.cargando.set(true);
+    const fin = () => {
+      this.cargando.set(false);
+      this.consultado.set(true);
+    };
+    const fallo = (msg: string) => (err: { error?: { message?: string } }) => {
+      this.cargando.set(false);
+      this.error.set(err?.error?.message ?? msg);
+    };
+
+    switch (this.tipo()) {
+      case 'ventas':
+        this.service
+          .ventas({ desde: f.desde, hasta: f.hasta, producto_id: f.productoId, usuario_id: f.usuarioId, ...pag })
+          .subscribe({ next: (r) => { this.ventas.set(r.data); this.total.set(r.total); fin(); }, error: fallo('No se pudo obtener el reporte de ventas.') });
+        break;
+      case 'mas-vendidos':
+        this.service
+          .productosMasVendidos({ desde: f.desde, hasta: f.hasta })
+          .subscribe({ next: (l) => { this.masVendidos.set(l); fin(); }, error: fallo('No se pudo obtener el reporte de productos más vendidos.') });
+        break;
+      case 'ingresos':
+        this.service
+          .ingresos({ desde: f.desde, hasta: f.hasta })
+          .subscribe({ next: (r) => { this.ingresos.set(r); fin(); }, error: fallo('No se pudo obtener el reporte de ingresos.') });
+        break;
+      case 'stock':
+        this.service
+          .stock({ area: f.area, bajo_minimo: f.bajoMinimo ? 'true' : '', ...pag })
+          .subscribe({ next: (r) => { this.stock.set(r.data); this.total.set(r.total); fin(); }, error: fallo('No se pudo obtener el reporte de stock.') });
+        break;
+      case 'movimientos':
+        this.service
+          .movimientos({ usuario_id: f.usuarioId, desde: f.desde, hasta: f.hasta, ...pag })
+          .subscribe({ next: (r) => { this.movimientos.set(r.data); this.total.set(r.total); fin(); }, error: fallo('No se pudo obtener el historial de movimientos.') });
+        break;
+    }
   }
 }

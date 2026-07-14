@@ -63,6 +63,13 @@ export interface MovimientoReporte {
   created_at: string;
 }
 
+export interface Pagina<T> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 type Filtros = Record<string, string | number | boolean | null | undefined>;
 
 @Injectable({ providedIn: 'root' })
@@ -78,8 +85,8 @@ export class ReportesService {
     return p;
   }
 
-  ventas(filtros: Filtros): Observable<ReporteVenta[]> {
-    return this.http.get<ReporteVenta[]>(`${this.base}/ventas`, { params: this.params(filtros) });
+  ventas(filtros: Filtros): Observable<Pagina<ReporteVenta>> {
+    return this.http.get<Pagina<ReporteVenta>>(`${this.base}/ventas`, { params: this.params(filtros) });
   }
 
   productosMasVendidos(filtros: Filtros): Observable<ProductoVendido[]> {
@@ -90,11 +97,11 @@ export class ReportesService {
     return this.http.get<IngresosReporte>(`${this.base}/ingresos`, { params: this.params(filtros) });
   }
 
-  stock(filtros: Filtros): Observable<StockItem[]> {
-    return this.http.get<StockItem[]>(`${this.base}/stock`, { params: this.params(filtros) });
+  stock(filtros: Filtros): Observable<Pagina<StockItem>> {
+    return this.http.get<Pagina<StockItem>>(`${this.base}/stock`, { params: this.params(filtros) });
   }
 
-  movimientos(filtros: Filtros): Observable<MovimientoReporte[]> {
-    return this.http.get<MovimientoReporte[]>(`${this.base}/movimientos`, { params: this.params(filtros) });
+  movimientos(filtros: Filtros): Observable<Pagina<MovimientoReporte>> {
+    return this.http.get<Pagina<MovimientoReporte>>(`${this.base}/movimientos`, { params: this.params(filtros) });
   }
 }
