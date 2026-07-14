@@ -60,14 +60,6 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
         <label class="ui-check chk-bajo" *ngIf="tipo() === 'stock'">
           <input type="checkbox" formControlName="bajoMinimo" /> Solo bajo mínimo
         </label>
-        <label class="ui-field campo-select" *ngIf="tipo() === 'movimientos'">
-          Por página
-          <app-select
-            [options]="porPaginaOptions"
-            [value]="pageSize()"
-            (valueChange)="cambiarTamanoPagina($any($event))"
-          ></app-select>
-        </label>
 
         <button class="ui-btn ui-btn--primary" type="submit" [disabled]="cargando()">
           {{ cargando() ? 'Consultando…' : 'Consultar' }}
@@ -179,11 +171,13 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
       </table>
 
       <app-paginacion
-        *ngIf="esPaginado()"
+        *ngIf="esPaginado() && consultado() && total() > 0"
         [page]="page()"
         [total]="total()"
         [pageSize]="pageSize()"
+        [pageSizeOptions]="tipo() === 'movimientos' ? porPaginaNumeros : null"
         (pageChange)="irAPagina($event)"
+        (pageSizeChange)="cambiarTamanoPagina($event)"
       ></app-paginacion>
     </section>
   `,
@@ -226,12 +220,7 @@ export class ReportesComponent implements OnInit {
   // Tamaño de página: 20 por defecto; en Movimientos arranca en 10 y es configurable.
   readonly pageSize = signal(20);
 
-  readonly porPaginaOptions: SelectOption[] = [
-    { value: 10, label: '10 por página' },
-    { value: 20, label: '20 por página' },
-    { value: 50, label: '50 por página' },
-    { value: 100, label: '100 por página' },
-  ];
+  readonly porPaginaNumeros = [10, 20, 50, 100];
 
   readonly ventas = signal<ReporteVenta[]>([]);
   readonly masVendidos = signal<ProductoVendido[]>([]);

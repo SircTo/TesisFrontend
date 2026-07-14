@@ -1,42 +1,57 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { SelectComponent, SelectOption } from './select.component';
+
 /**
  * Controles de paginación reutilizables (← Anterior / Página X de Y / Siguiente →).
- * Se oculta solo si hay una sola página.
+ * Opcionalmente muestra un selector de "elementos por página" (pasando [pageSizeOptions]).
  *
  * Uso:
  *   <app-paginacion [page]="page()" [total]="total()" [pageSize]="20" (pageChange)="ir($event)"></app-paginacion>
+ *   <app-paginacion ... [pageSizeOptions]="[10,20,50]" (pageSizeChange)="cambiarTam($event)"></app-paginacion>
  */
 @Component({
   selector: 'app-paginacion',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SelectComponent],
   template: `
-    <nav class="pag" *ngIf="totalPaginas() > 1">
-      <button
-        class="ui-btn ui-btn--secondary ui-btn--sm"
-        type="button"
-        [disabled]="page <= 1"
-        (click)="ir(page - 1)"
-      >
-        ← Anterior
-      </button>
-      <span class="info">Página {{ page }} de {{ totalPaginas() }}</span>
-      <button
-        class="ui-btn ui-btn--secondary ui-btn--sm"
-        type="button"
-        [disabled]="page >= totalPaginas()"
-        (click)="ir(page + 1)"
-      >
-        Siguiente →
-      </button>
-    </nav>
+    <div class="pag" *ngIf="totalPaginas() > 1 || pageSizeOptions">
+      <div class="controles" *ngIf="totalPaginas() > 1">
+        <button
+          class="ui-btn ui-btn--secondary ui-btn--sm"
+          type="button"
+          [disabled]="page <= 1"
+          (click)="ir(page - 1)"
+        >
+          ← Anterior
+        </button>
+        <span class="info">Página {{ page }} de {{ totalPaginas() }}</span>
+        <button
+          class="ui-btn ui-btn--secondary ui-btn--sm"
+          type="button"
+          [disabled]="page >= totalPaginas()"
+          (click)="ir(page + 1)"
+        >
+          Siguiente →
+        </button>
+      </div>
+
+      <div class="tam" *ngIf="pageSizeOptions">
+        <app-select
+          [options]="tamOptions()"
+          [value]="pageSize"
+          (valueChange)="pageSizeChange.emit($any($event))"
+        ></app-select>
+      </div>
+    </div>
   `,
   styles: [
     `
-      .pag { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+      .pag { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+      .controles { display: flex; align-items: center; gap: 14px; }
       .info { color: var(--color-ink-2); font-size: 0.85rem; font-weight: 600; }
+      .tam { width: 160px; }
     `,
   ],
 })
@@ -44,10 +59,17 @@ export class PaginacionComponent {
   @Input() page = 1;
   @Input() total = 0;
   @Input() pageSize = 20;
+  /** Si se define, muestra un selector de tamaño de página (p. ej. [10, 20, 50]). */
+  @Input() pageSizeOptions: number[] | null = null;
   @Output() pageChange = new EventEmitter<number>();
+  @Output() pageSizeChange = new EventEmitter<number>();
 
   totalPaginas(): number {
     return Math.max(1, Math.ceil(this.total / this.pageSize));
+  }
+
+  tamOptions(): SelectOption[] {
+    return (this.pageSizeOptions ?? []).map((n) => ({ value: n, label: `${n} por página` }));
   }
 
   ir(n: number): void {
