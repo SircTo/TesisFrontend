@@ -7,158 +7,229 @@ import { Categoria } from '../../core/models/categoria.model';
 import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ClpPipe } from '../../shared/pipes/clp.pipe';
+import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
+import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 
 @Component({
   selector: 'app-inventario',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  // HTML plano y sin estilos a propósito: el diseño se define más adelante.
+  imports: [CommonModule, ReactiveFormsModule, ClpPipe, ClpInputDirective, StockInputDirective],
   template: `
-    <h2>Inventario</h2>
-    <p *ngIf="error()">{{ error() }}</p>
+    <div class="head">
+      <h2>Inventario</h2>
+      <p class="sub">Productos, stock y alertas de reposición.</p>
+    </div>
 
-    <section>
-      <h3>Categorías</h3>
-      <form *ngIf="auth.tieneRol('administrador')" [formGroup]="formCategoria" (ngSubmit)="crearCategoria()">
-        <label>Nombre <input formControlName="nombre" /></label>
-        <button type="submit">Crear categoría</button>
-      </form>
-      <ul>
-        <li *ngFor="let c of categorias()">{{ c.nombre }} ({{ c.estado }})</li>
-        <li *ngIf="categorias().length === 0">No hay categorías.</li>
-      </ul>
-    </section>
+    <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
-    <section>
-      <h3>Productos</h3>
-
-      <form *ngIf="puedeGestionar()" [formGroup]="formProducto" (ngSubmit)="crearProducto()">
-        <p><label>Nombre <input formControlName="nombre" /></label></p>
-        <p>
-          <label>
+    <div class="stack">
+      <!-- Nuevo producto -->
+      <section class="ui-card" *ngIf="puedeGestionar()">
+        <h3>Nuevo producto</h3>
+        <form [formGroup]="formProducto" (ngSubmit)="crearProducto()" class="form-grid">
+          <label class="ui-field">Nombre <input class="ui-control" formControlName="nombre" /></label>
+          <label class="ui-field">
             Categoría
-            <select formControlName="categoriaId">
+            <select class="ui-control" formControlName="categoriaId">
               <option [ngValue]="null">— sin categoría —</option>
               <option *ngFor="let c of categorias()" [ngValue]="c.id">{{ c.nombre }}</option>
             </select>
           </label>
-        </p>
-        <p><label>Precio <input type="number" formControlName="precio" /></label></p>
-        <p><label>Stock inicial <input type="number" formControlName="stock" /></label></p>
-        <p><label>Stock mínimo <input type="number" formControlName="stockMinimo" /></label></p>
-        <p>
-          <label>
+          <label class="ui-field">
+            Precio
+            <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="precio" />
+          </label>
+          <label class="ui-field">
+            Stock inicial
+            <input class="ui-control" type="number" min="0" appStockInput formControlName="stock" />
+          </label>
+          <label class="ui-field">
+            Stock mínimo
+            <input class="ui-control" type="number" min="0" appStockInput formControlName="stockMinimo" />
+          </label>
+          <label class="ui-field">
             Área
-            <select formControlName="area">
+            <select class="ui-control" formControlName="area">
               <option value="cocina">Cocina</option>
               <option value="barra">Barra</option>
             </select>
           </label>
-        </p>
-        <p><label><input type="checkbox" formControlName="disponibilidad" /> Disponible</label></p>
-        <button type="submit">Crear producto</button>
-      </form>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th>
-            <th>Mínimo</th><th>Disp.</th><th>Área</th><th>Estado</th>
-            <th *ngIf="puedeGestionar()">Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let p of productos()">
-            <td>{{ p.nombre }}</td>
-            <td>{{ nombreCategoria(p.categoria_id) }}</td>
-            <td>{{ p.precio }}</td>
-            <td>{{ p.stock }}</td>
-            <td>{{ p.stock_minimo }}</td>
-            <td>{{ p.disponibilidad ? 'Sí' : 'No' }}</td>
-            <td>{{ p.area }}</td>
-            <td>{{ p.estado }}</td>
-            <td *ngIf="puedeGestionar()">
-              <button type="button" (click)="iniciarEdicion(p)">Editar</button>
-            </td>
-          </tr>
-          <tr *ngIf="productos().length === 0"><td colspan="8">No hay productos.</td></tr>
-        </tbody>
-      </table>
-
-      <!-- Editar producto (RF_06, RF_18): modifica info y stock mínimo (el stock se ajusta aparte) -->
-      <div *ngIf="editando() as e">
-        <h4>Editar producto: {{ e.nombre }}</h4>
-        <form [formGroup]="formEditar" (ngSubmit)="guardarEdicion()">
-          <p><label>Nombre <input formControlName="nombre" /></label></p>
-          <p>
-            <label>
-              Categoría
-              <select formControlName="categoriaId">
-                <option [ngValue]="null">— sin categoría —</option>
-                <option *ngFor="let c of categorias()" [ngValue]="c.id">{{ c.nombre }}</option>
-              </select>
-            </label>
-          </p>
-          <p><label>Precio <input type="number" formControlName="precio" /></label></p>
-          <p><label>Stock mínimo <input type="number" formControlName="stockMinimo" /></label></p>
-          <p>
-            <label>
-              Área
-              <select formControlName="area">
-                <option value="cocina">Cocina</option>
-                <option value="barra">Barra</option>
-              </select>
-            </label>
-          </p>
-          <p><label><input type="checkbox" formControlName="disponibilidad" /> Disponible</label></p>
-          <p>
-            <label>
-              Estado
-              <select formControlName="estado">
-                <option value="activo">Activo</option>
-                <option value="inactivo">Inactivo</option>
-              </select>
-            </label>
-          </p>
-          <button type="submit">Guardar cambios</button>
-          <button type="button" (click)="cancelarEdicion()">Cancelar</button>
+          <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
+          <div class="form-actions">
+            <button class="ui-btn ui-btn--primary" type="submit">Crear producto</button>
+          </div>
         </form>
-      </div>
-    </section>
+      </section>
 
-    <section *ngIf="puedeGestionar()">
-      <h3>Ajustar stock</h3>
-      <form [formGroup]="formStock" (ngSubmit)="ajustarStock()">
-        <p>
-          <label>
+      <!-- Listado de productos -->
+      <section class="ui-card">
+        <h3>Productos</h3>
+        <table class="ui-table ui-table--cards">
+          <thead>
+            <tr>
+              <th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th>
+              <th>Mínimo</th><th>Disp.</th><th>Área</th><th>Estado</th>
+              <th *ngIf="puedeGestionar()" class="ta-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of productos()">
+              <td data-label="Nombre">{{ p.nombre }}</td>
+              <td data-label="Categoría">{{ nombreCategoria(p.categoria_id) }}</td>
+              <td data-label="Precio" class="mono">{{ p.precio | clp }}</td>
+              <td data-label="Stock" class="mono" [class.bajo]="p.stock <= p.stock_minimo">{{ p.stock }}</td>
+              <td data-label="Mínimo" class="mono">{{ p.stock_minimo }}</td>
+              <td data-label="Disp.">
+                <span class="ui-badge" [ngClass]="p.disponibilidad ? '' : 'ui-badge--muted'">
+                  {{ p.disponibilidad ? 'Sí' : 'No' }}
+                </span>
+              </td>
+              <td data-label="Área">{{ areaLabel(p.area) }}</td>
+              <td data-label="Estado">
+                <span class="ui-badge" [ngClass]="p.estado === 'activo' ? '' : 'ui-badge--muted'">{{ p.estado }}</span>
+              </td>
+              <td data-label="Acción" class="ta-right" *ngIf="puedeGestionar()">
+                <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="iniciarEdicion(p)">Editar</button>
+              </td>
+            </tr>
+            <tr *ngIf="productos().length === 0"><td colspan="9" class="muted ui-cell-full">No hay productos.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Editar producto (RF_06, RF_18): info y stock mínimo (el stock se ajusta aparte) -->
+      <section class="ui-card editar" *ngIf="editando() as e">
+        <h3>Editar producto: {{ e.nombre }}</h3>
+        <form [formGroup]="formEditar" (ngSubmit)="guardarEdicion()" class="form-grid">
+          <label class="ui-field">Nombre <input class="ui-control" formControlName="nombre" /></label>
+          <label class="ui-field">
+            Categoría
+            <select class="ui-control" formControlName="categoriaId">
+              <option [ngValue]="null">— sin categoría —</option>
+              <option *ngFor="let c of categorias()" [ngValue]="c.id">{{ c.nombre }}</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            Precio
+            <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="precio" />
+          </label>
+          <label class="ui-field">
+            Stock mínimo
+            <input class="ui-control" type="number" min="0" appStockInput formControlName="stockMinimo" />
+          </label>
+          <label class="ui-field">
+            Área
+            <select class="ui-control" formControlName="area">
+              <option value="cocina">Cocina</option>
+              <option value="barra">Barra</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            Estado
+            <select class="ui-control" formControlName="estado">
+              <option value="activo">Activo</option>
+              <option value="inactivo">Inactivo</option>
+            </select>
+          </label>
+          <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
+          <div class="form-actions">
+            <button class="ui-btn ui-btn--primary" type="submit">Guardar cambios</button>
+            <button class="ui-btn ui-btn--secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Ajustar stock -->
+      <section class="ui-card" *ngIf="puedeGestionar()">
+        <h3>Ajustar stock</h3>
+        <form [formGroup]="formStock" (ngSubmit)="ajustarStock()" class="form-grid">
+          <label class="ui-field">
             Producto
-            <select formControlName="productoId">
+            <select class="ui-control" formControlName="productoId">
               <option [ngValue]="null" disabled>Selecciona un producto</option>
               <option *ngFor="let p of productos()" [ngValue]="p.id">{{ p.nombre }} (stock: {{ p.stock }})</option>
             </select>
           </label>
-        </p>
-        <p><label>Cantidad (+ ingresa, − descuenta) <input type="number" formControlName="cantidad" /></label></p>
-        <p><label>Motivo <input formControlName="motivo" /></label></p>
-        <button type="submit">Aplicar ajuste</button>
-      </form>
-    </section>
+          <label class="ui-field">
+            Cantidad
+            <input class="ui-control" type="number" formControlName="cantidad" />
+            <small class="hint">+ ingresa, − descuenta</small>
+          </label>
+          <label class="ui-field">Motivo <input class="ui-control" formControlName="motivo" /></label>
+          <div class="form-actions">
+            <button class="ui-btn ui-btn--primary" type="submit">Aplicar ajuste</button>
+          </div>
+        </form>
+      </section>
 
-    <section *ngIf="puedeVerAvisos()">
-      <h3>Alertas de stock bajo (sin resolver)</h3>
-      <table>
-        <thead><tr><th>Producto</th><th>Stock al generar</th><th>Fecha</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let a of avisos()">
-            <td>{{ nombreProducto(a.producto_id) }}</td>
-            <td>{{ a.stock_al_generar }}</td>
-            <td>{{ a.created_at }}</td>
-          </tr>
-          <tr *ngIf="avisos().length === 0"><td colspan="3">Sin avisos pendientes.</td></tr>
-        </tbody>
-      </table>
-    </section>
+      <!-- Categorías -->
+      <section class="ui-card">
+        <h3>Categorías</h3>
+        <form
+          *ngIf="auth.tieneRol('administrador')"
+          [formGroup]="formCategoria"
+          (ngSubmit)="crearCategoria()"
+          class="inline-form"
+        >
+          <input class="ui-control" formControlName="nombre" placeholder="Nueva categoría" />
+          <button class="ui-btn ui-btn--primary" type="submit">Crear</button>
+        </form>
+        <div class="chips">
+          <span class="chip" *ngFor="let c of categorias()" [class.off]="c.estado !== 'activo'">{{ c.nombre }}</span>
+          <span class="muted" *ngIf="categorias().length === 0">No hay categorías.</span>
+        </div>
+      </section>
+
+      <!-- Alertas de stock bajo -->
+      <section class="ui-card" *ngIf="puedeVerAvisos()">
+        <h3>Alertas de stock bajo (sin resolver)</h3>
+        <table class="ui-table ui-table--cards">
+          <thead><tr><th>Producto</th><th>Stock al generar</th><th>Fecha</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let a of avisos()">
+              <td data-label="Producto">{{ nombreProducto(a.producto_id) }}</td>
+              <td data-label="Stock al generar" class="mono">{{ a.stock_al_generar }}</td>
+              <td data-label="Fecha">{{ a.created_at | date: 'dd/MM/yyyy' }}</td>
+            </tr>
+            <tr *ngIf="avisos().length === 0"><td colspan="3" class="muted ui-cell-full">Sin avisos pendientes.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
   `,
+  styles: [
+    `
+      .head { margin-bottom: 14px; }
+      h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+      .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
+
+      .stack { display: flex; flex-direction: column; gap: 16px; }
+      h3 { font-size: 1rem; font-weight: 700; margin: 0 0 14px; }
+
+      .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+      .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; }
+      // Alinea el checkbox al fondo de su celda y lo centra con la altura del control (46px).
+      .ui-check { align-self: end; min-height: 46px; }
+      .hint { font-weight: 400; font-size: 0.72rem; color: var(--color-muted); }
+
+      .inline-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+      .inline-form .ui-control { flex: 1 1 200px; }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip {
+        padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+        background: var(--color-occupied); color: var(--color-navy);
+      }
+      .chip.off { background: var(--color-canvas); color: var(--color-muted); text-decoration: line-through; }
+
+      .editar { border-color: var(--color-navy); }
+      .muted { color: var(--color-muted); font-size: 0.9rem; }
+      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      .bajo { color: var(--color-danger-strong); font-weight: 700; }
+      .ta-right { text-align: right; }
+    `,
+  ],
 })
 export class InventarioComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -214,6 +285,10 @@ export class InventarioComponent implements OnInit {
     this.cargarCategorias();
     this.cargarProductos();
     if (this.puedeVerAvisos()) this.cargarAvisos();
+  }
+
+  areaLabel(area: AreaProducto): string {
+    return area === 'barra' ? 'Barra' : 'Cocina';
   }
 
   nombreCategoria(id: number | null): string {
