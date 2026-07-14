@@ -1,3 +1,5 @@
+import { ComandaItem } from './comanda.model';
+
 export type TipoPago = 'efectivo' | 'tarjeta' | 'transferencia';
 
 export interface Pago {
@@ -20,4 +22,5 @@ export interface Venta {
 
 export interface VentaDetallada extends Venta {
   pagos: Pago[];
+  items: ComandaItem[];
 }

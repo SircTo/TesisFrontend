@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -16,13 +16,25 @@ export interface NuevaVenta {
   pagos: PagoInput[];
 }
 
+export interface PaginaVentas {
+  data: Venta[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class VentasService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/ventas`;
 
-  listar(): Observable<Venta[]> {
-    return this.http.get<Venta[]>(this.base);
+  // Página del servidor: cada llamada trae solo su porción (mes opcional 'YYYY-MM').
+  listar(opciones: { mes?: string | null; page?: number; pageSize?: number } = {}): Observable<PaginaVentas> {
+    let params = new HttpParams()
+      .set('page', String(opciones.page ?? 1))
+      .set('pageSize', String(opciones.pageSize ?? 20));
+    if (opciones.mes) params = params.set('mes', opciones.mes);
+    return this.http.get<PaginaVentas>(this.base, { params });
   }
 
   obtener(id: number): Observable<VentaDetallada> {
