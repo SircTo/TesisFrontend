@@ -7,11 +7,12 @@ import { EstadoUsuario, Usuario } from '../../core/models/usuario.model';
 import { Rol } from '../../core/models/rol.model';
 import { AuthService } from '../../core/services/auth.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 @Component({
   selector: 'app-usuarios',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent],
+  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, SelectComponent],
   template: `
     <div class="head">
       <h2>Usuarios</h2>
@@ -39,18 +40,11 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
           </label>
           <label class="ui-field">
             Rol
-            <select class="ui-control" formControlName="rol">
-              <option value="administrador">Administrador</option>
-              <option value="garzon">Garzón</option>
-              <option value="jefe_cocina">Jefe de cocina</option>
-            </select>
+            <app-select [options]="rolOptions" formControlName="rol"></app-select>
           </label>
           <label class="ui-field">
             Estado
-            <select class="ui-control" formControlName="estado">
-              <option value="activo">Activo</option>
-              <option value="inactivo">Inactivo</option>
-            </select>
+            <app-select [options]="estadoOptions" formControlName="estado"></app-select>
           </label>
           <button class="ui-btn ui-btn--primary ui-btn--block" type="submit" [disabled]="guardando()">
             {{ guardando() ? 'Registrando…' : 'Registrar' }}
@@ -136,6 +130,16 @@ export class UsuariosComponent implements OnInit {
   readonly cargando = signal(false);
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
+
+  readonly rolOptions: SelectOption[] = [
+    { value: 'administrador', label: 'Administrador' },
+    { value: 'garzon', label: 'Garzón' },
+    { value: 'jefe_cocina', label: 'Jefe de cocina' },
+  ];
+  readonly estadoOptions: SelectOption[] = [
+    { value: 'activo', label: 'Activo' },
+    { value: 'inactivo', label: 'Inactivo' },
+  ];
 
   readonly form = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],

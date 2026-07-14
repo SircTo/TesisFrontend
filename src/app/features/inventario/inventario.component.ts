@@ -10,11 +10,12 @@ import { AuthService } from '../../core/services/auth.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
 import { StockInputDirective } from '../../shared/directives/stock-input.directive';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 @Component({
   selector: 'app-inventario',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ClpPipe, ClpInputDirective, StockInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, ClpPipe, ClpInputDirective, StockInputDirective, SelectComponent],
   template: `
     <div class="head">
       <h2>Inventario</h2>
@@ -31,10 +32,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
           <label class="ui-field">Nombre <input class="ui-control" formControlName="nombre" /></label>
           <label class="ui-field">
             Categoría
-            <select class="ui-control" formControlName="categoriaId">
-              <option [ngValue]="null">— sin categoría —</option>
-              <option *ngFor="let c of categorias()" [ngValue]="c.id">{{ c.nombre }}</option>
-            </select>
+            <app-select [options]="categoriaOptions()" formControlName="categoriaId"></app-select>
           </label>
           <label class="ui-field">
             Precio
@@ -50,10 +48,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
           </label>
           <label class="ui-field">
             Área
-            <select class="ui-control" formControlName="area">
-              <option value="cocina">Cocina</option>
-              <option value="barra">Barra</option>
-            </select>
+            <app-select [options]="areaOptions" formControlName="area"></app-select>
           </label>
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
@@ -105,10 +100,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
           <label class="ui-field">Nombre <input class="ui-control" formControlName="nombre" /></label>
           <label class="ui-field">
             Categoría
-            <select class="ui-control" formControlName="categoriaId">
-              <option [ngValue]="null">— sin categoría —</option>
-              <option *ngFor="let c of categorias()" [ngValue]="c.id">{{ c.nombre }}</option>
-            </select>
+            <app-select [options]="categoriaOptions()" formControlName="categoriaId"></app-select>
           </label>
           <label class="ui-field">
             Precio
@@ -120,17 +112,11 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
           </label>
           <label class="ui-field">
             Área
-            <select class="ui-control" formControlName="area">
-              <option value="cocina">Cocina</option>
-              <option value="barra">Barra</option>
-            </select>
+            <app-select [options]="areaOptions" formControlName="area"></app-select>
           </label>
           <label class="ui-field">
             Estado
-            <select class="ui-control" formControlName="estado">
-              <option value="activo">Activo</option>
-              <option value="inactivo">Inactivo</option>
-            </select>
+            <app-select [options]="estadoProductoOptions" formControlName="estado"></app-select>
           </label>
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
@@ -146,10 +132,11 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
         <form [formGroup]="formStock" (ngSubmit)="ajustarStock()" class="form-grid">
           <label class="ui-field">
             Producto
-            <select class="ui-control" formControlName="productoId">
-              <option [ngValue]="null" disabled>Selecciona un producto</option>
-              <option *ngFor="let p of productos()" [ngValue]="p.id">{{ p.nombre }} (stock: {{ p.stock }})</option>
-            </select>
+            <app-select
+              [options]="productoOptions()"
+              placeholder="Selecciona un producto"
+              formControlName="productoId"
+            ></app-select>
           </label>
           <label class="ui-field">
             Cantidad
@@ -240,6 +227,26 @@ export class InventarioComponent implements OnInit {
   readonly productos = signal<Producto[]>([]);
   readonly avisos = signal<AvisoStock[]>([]);
   readonly error = signal<string | null>(null);
+
+  readonly areaOptions: SelectOption[] = [
+    { value: 'cocina', label: 'Cocina' },
+    { value: 'barra', label: 'Barra' },
+  ];
+  readonly estadoProductoOptions: SelectOption[] = [
+    { value: 'activo', label: 'Activo' },
+    { value: 'inactivo', label: 'Inactivo' },
+  ];
+
+  categoriaOptions(): SelectOption[] {
+    return [
+      { value: null, label: '— sin categoría —' },
+      ...this.categorias().map((c) => ({ value: c.id, label: c.nombre })),
+    ];
+  }
+
+  productoOptions(): SelectOption[] {
+    return this.productos().map((p) => ({ value: p.id, label: `${p.nombre} (stock: ${p.stock})` }));
+  }
 
   readonly formCategoria = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],

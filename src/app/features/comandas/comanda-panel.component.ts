@@ -13,6 +13,7 @@ import { TipoCliente } from '../../core/models/tipo-cliente.model';
 import { TipoPago } from '../../core/models/venta.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 /**
  * Panel de gestión de una comanda (se abre al tocar una mesa).
@@ -21,7 +22,7 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
 @Component({
   selector: 'app-comanda-panel',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ClpPipe],
+  imports: [CommonModule, ReactiveFormsModule, ClpPipe, SelectComponent],
   template: `
     <div class="panel" *ngIf="sel() as c">
       <header class="ph">
@@ -89,10 +90,11 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
 
       <label class="ui-field tc" *ngIf="c.estado === 'abierta'">
         Tipo de cliente
-        <select class="ui-control" [value]="c.tipo_cliente_id ?? ''" (change)="cambiarTipoCliente($any($event.target).value)">
-          <option value="">— sin tipo —</option>
-          <option *ngFor="let t of tipos()" [value]="t.id">{{ t.nombre }} ({{ t.porcentaje_descuento }}%)</option>
-        </select>
+        <app-select
+          [options]="tipoClienteOptions()"
+          [value]="c.tipo_cliente_id"
+          (valueChange)="cambiarTipoCliente($any($event))"
+        ></app-select>
       </label>
 
       <div class="resumen mono">
@@ -123,11 +125,7 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
           <div formArrayName="pagos" class="pagos">
             <div class="pago" *ngFor="let p of pagos.controls; let i = index" [formGroupName]="i">
               <span class="pn">Pago {{ i + 1 }}</span>
-              <select class="ui-control" formControlName="tipoPago">
-                <option value="efectivo">Efectivo</option>
-                <option value="tarjeta">Tarjeta</option>
-                <option value="transferencia">Transferencia</option>
-              </select>
+              <app-select [options]="tipoPagoOptions" formControlName="tipoPago"></app-select>
               <input class="ui-control" type="number" formControlName="monto" placeholder="Monto" />
               <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" *ngIf="pagos.length > 1" (click)="quitarPago(i)">×</button>
             </div>
@@ -141,16 +139,11 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
                 <td>{{ it.producto_nombre }}</td>
                 <td class="mono">{{ montoProducto(it) | clp }}</td>
                 <td>
-                  <select class="ui-control" (change)="asignar(it.id, $any($event.target).value)">
-                    <option value="">—</option>
-                    <option
-                      *ngFor="let p of pagos.controls; let i = index"
-                      [value]="p.get('id')?.value"
-                      [selected]="asignaciones()[it.id] === p.get('id')?.value"
-                    >
-                      Pago {{ i + 1 }}
-                    </option>
-                  </select>
+                  <app-select
+                    [options]="pagoOptions()"
+                    [value]="asignaciones()[it.id] ?? null"
+                    (valueChange)="asignar(it.id, $any($event))"
+                  ></app-select>
                 </td>
               </tr>
             </tbody>
@@ -206,6 +199,7 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
       .pago { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .pago .pn { font-size: 0.8rem; font-weight: 600; color: var(--color-muted); min-width: 56px; }
       .pago .ui-control { flex: 1 1 auto; min-width: 0; }
+      .pago app-select { flex: 1 1 auto; min-width: 0; }
       .totales { color: var(--color-ink-2); }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
     `,
@@ -234,6 +228,12 @@ export class ComandaPanelComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly asignaciones = signal<Record<number, number | null>>({});
   private contadorPago = 0;
+
+  readonly tipoPagoOptions: SelectOption[] = [
+    { value: 'efectivo', label: 'Efectivo' },
+    { value: 'tarjeta', label: 'Tarjeta' },
+    { value: 'transferencia', label: 'Transferencia' },
+  ];
 
   readonly formCobro = this.fb.group({
     propina: this.fb.control<number | null>(0, [Validators.min(0)]),
@@ -296,8 +296,14 @@ export class ComandaPanelComponent implements OnInit {
     this.cambiado.emit();
   }
 
-  cambiarTipoCliente(valor: string): void {
-    const tipoClienteId = valor === '' ? null : Number(valor);
+  tipoClienteOptions(): SelectOption[] {
+    return [
+      { value: null, label: '— sin tipo —' },
+      ...this.tipos().map((t) => ({ value: t.id, label: `${t.nombre} (${t.porcentaje_descuento}%)` })),
+    ];
+  }
+
+  cambiarTipoCliente(tipoClienteId: number | null): void {
     this.error.set(null);
     this.service.actualizar(this.comandaId, { tipo_cliente_id: tipoClienteId }).subscribe({
       next: (c) => this.tras(c),
@@ -390,8 +396,15 @@ export class ComandaPanelComponent implements OnInit {
     this.recalcular();
   }
 
-  asignar(itemId: number, valor: string): void {
-    const pagoId = valor === '' ? null : Number(valor);
+  pagoOptions(): SelectOption[] {
+    return [
+      { value: null, label: '—' },
+      ...this.pagos.controls.map((p, i) => ({ value: p.get('id')?.value as number, label: `Pago ${i + 1}` })),
+    ];
+  }
+
+  asignar(itemId: number, valor: string | number | null): void {
+    const pagoId = valor === null || valor === '' ? null : Number(valor);
     this.asignaciones.update((a) => ({ ...a, [itemId]: pagoId }));
     this.recalcular();
   }

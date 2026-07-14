@@ -9,11 +9,12 @@ import { Mesa } from '../../core/models/mesa.model';
 import { AuthService } from '../../core/services/auth.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 @Component({
   selector: 'app-zonas-mesas',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, ComandaPanelComponent],
+  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, ComandaPanelComponent, SelectComponent],
   template: `
     <div class="head">
       <h2>Zonas y mesas</h2>
@@ -79,10 +80,7 @@ import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
             <label class="ui-field">Número <input class="ui-control" type="number" formControlName="numero" /></label>
             <label class="ui-field">
               Zona
-              <select class="ui-control" formControlName="zonaId">
-                <option [ngValue]="null" disabled>Selecciona una zona</option>
-                <option *ngFor="let z of zonas()" [ngValue]="z.id">{{ z.nombre }}</option>
-              </select>
+              <app-select [options]="zonaOptions()" placeholder="Selecciona una zona" formControlName="zonaId"></app-select>
             </label>
             <button class="ui-btn ui-btn--primary" type="submit">Crear mesa</button>
           </form>
@@ -226,6 +224,10 @@ export class ZonasMesasComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly zonas = signal<Zona[]>([]);
+
+  zonaOptions(): SelectOption[] {
+    return this.zonas().map((z) => ({ value: z.id, label: z.nombre }));
+  }
   readonly mesas = signal<Mesa[]>([]);
   readonly error = signal<string | null>(null);
   readonly zonaFiltro = signal<number | null>(null);
