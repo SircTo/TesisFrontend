@@ -4,43 +4,83 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { TiposClienteService } from './tipos-cliente.service';
 import { TipoCliente } from '../../core/models/tipo-cliente.model';
+import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
+import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 
 @Component({
   selector: 'app-tipos-cliente',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  // HTML plano y sin estilos a propósito: el diseño se define más adelante.
+  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, StockInputDirective],
   template: `
-    <h2>Tipos de cliente</h2>
-    <p *ngIf="error()">{{ error() }}</p>
+    <div class="head">
+      <h2>Tipos de cliente</h2>
+      <p class="sub">Define los descuentos que aplican según el tipo de cliente.</p>
+    </div>
 
-    <h3>Registrar tipo de cliente</h3>
-    <form [formGroup]="form" (ngSubmit)="crear()">
-      <p><label>Nombre <input formControlName="nombre" /></label></p>
-      <p><label>Descuento (%) <input type="number" formControlName="porcentajeDescuento" /></label></p>
-      <button type="submit">Registrar</button>
-    </form>
+    <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
-    <h3>Tipos registrados</h3>
-    <table>
-      <thead>
-        <tr><th>Nombre</th><th>Descuento (%)</th><th>Estado</th><th>Acción</th></tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let t of tipos()">
-          <td>{{ t.nombre }}</td>
-          <td>{{ t.porcentaje_descuento }}</td>
-          <td>{{ t.estado }}</td>
-          <td>
-            <button type="button" (click)="alternarEstado(t)">
-              {{ t.estado === 'activo' ? 'Desactivar' : 'Activar' }}
-            </button>
-          </td>
-        </tr>
-        <tr *ngIf="tipos().length === 0"><td colspan="4">No hay tipos de cliente.</td></tr>
-      </tbody>
-    </table>
+    <div class="grid">
+      <!-- Registrar tipo -->
+      <section class="ui-card">
+        <h3>Registrar tipo</h3>
+        <form [formGroup]="form" (ngSubmit)="crear()">
+          <label class="ui-field">
+            Nombre
+            <input class="ui-control" formControlName="nombre" autocomplete="off" />
+          </label>
+          <label class="ui-field">
+            Descuento (%)
+            <input class="ui-control" type="number" min="0" max="100" appStockInput formControlName="porcentajeDescuento" />
+          </label>
+          <button class="ui-btn ui-btn--primary ui-btn--block" type="submit">Registrar</button>
+        </form>
+      </section>
+
+      <!-- Tipos registrados -->
+      <section class="ui-card">
+        <h3>Tipos registrados</h3>
+        <table class="ui-table ui-table--cards">
+          <thead>
+            <tr>
+              <th>Nombre</th><th>Descuento</th><th>Estado</th><th class="ta-right">Activo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of tipos()">
+              <td data-label="Nombre">{{ t.nombre }}</td>
+              <td data-label="Descuento" class="mono">{{ t.porcentaje_descuento }}%</td>
+              <td data-label="Estado">
+                <span class="ui-badge" [ngClass]="t.estado === 'activo' ? '' : 'ui-badge--muted'">{{ t.estado }}</span>
+              </td>
+              <td data-label="Activo" class="ta-right">
+                <app-estado-toggle [activo]="t.estado === 'activo'" (toggle)="alternarEstado(t)"></app-estado-toggle>
+              </td>
+            </tr>
+            <tr *ngIf="tipos().length === 0">
+              <td colspan="4" class="muted ui-cell-full">No hay tipos de cliente.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
   `,
+  styles: [
+    `
+      .head { margin-bottom: 14px; }
+      h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+      .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
+
+      .grid { display: grid; gap: 16px; align-items: start; }
+      @media (min-width: 880px) { .grid { grid-template-columns: 320px 1fr; } }
+
+      h3 { font-size: 1rem; font-weight: 700; margin: 0 0 14px; }
+      form { display: flex; flex-direction: column; gap: 12px; }
+
+      .muted { color: var(--color-muted); font-size: 0.9rem; }
+      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      .ta-right { text-align: right; }
+    `,
+  ],
 })
 export class TiposClienteComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
