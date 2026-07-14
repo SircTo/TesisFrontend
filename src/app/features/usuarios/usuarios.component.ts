@@ -62,7 +62,7 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
       <section class="ui-card">
         <h3>Usuarios registrados</h3>
         <p class="muted" *ngIf="cargando()">Cargando…</p>
-        <table class="ui-table" *ngIf="!cargando()">
+        <table class="ui-table ui-table--cards" *ngIf="!cargando()">
           <thead>
             <tr>
               <th>Nombre</th>
@@ -94,7 +94,7 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
               </td>
             </tr>
             <tr *ngIf="usuarios().length === 0">
-              <td colspan="5" class="muted empty">No hay usuarios.</td>
+              <td colspan="5" class="muted ui-cell-full">No hay usuarios.</td>
             </tr>
           </tbody>
         </table>
@@ -121,43 +121,6 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
       }
       .ta-right { text-align: right; }
       .break { overflow-wrap: anywhere; }
-
-      // Móvil: la tabla se vuelve tarjetas apiladas (sin scroll horizontal).
-      @media (max-width: 600px) {
-        .ui-table thead { display: none; }
-        .ui-table, .ui-table tbody, .ui-table tr, .ui-table td { display: block; width: 100%; }
-        .ui-table tr {
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-sm);
-          padding: 4px 12px;
-          margin-bottom: 10px;
-        }
-        .ui-table tr:last-child { margin-bottom: 0; }
-        .ui-table td {
-          border-top: 0;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 9px 0;
-          text-align: right;
-          overflow-wrap: anywhere;
-        }
-        .ui-table td + td { border-top: 1px solid var(--color-border); }
-        .ui-table td::before {
-          content: attr(data-label);
-          flex: 0 0 auto;
-          font-size: 0.72rem;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          color: var(--color-muted);
-          font-weight: 600;
-          text-align: left;
-        }
-        // La fila vacía ocupa toda la tarjeta, sin etiqueta.
-        .ui-table td.empty { justify-content: center; text-align: center; }
-        .ui-table td.empty::before { content: none; }
-      }
     `,
   ],
 })
