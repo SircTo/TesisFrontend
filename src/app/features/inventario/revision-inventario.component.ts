@@ -1,38 +1,76 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { InventarioService } from './inventario.service';
+import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 
 @Component({
   selector: 'app-revision-inventario',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  // HTML plano y sin estilos a propósito: el diseño se define más adelante.
+  imports: [CommonModule, ReactiveFormsModule, StockInputDirective],
   template: `
-    <h2>Revisión de inventario</h2>
-    <p *ngIf="error()">{{ error() }}</p>
-    <p *ngIf="mensaje()">{{ mensaje() }}</p>
-    <p>Ingresa el stock real contado por producto. Si coincide con el sistema, déjalo igual.</p>
+    <div class="head">
+      <h2>Revisión de inventario</h2>
+      <p class="sub">Ingresa el stock real contado por producto. Si coincide con el sistema, déjalo igual.</p>
+    </div>
+
+    <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
+    <p class="aviso-ok" *ngIf="mensaje()">{{ mensaje() }}</p>
 
     <form [formGroup]="form" (ngSubmit)="guardar()">
-      <table>
-        <thead>
-          <tr><th>Producto</th><th>Stock sistema</th><th>Stock real</th><th>Diferencia</th></tr>
-        </thead>
-        <tbody formArrayName="items">
-          <tr *ngFor="let it of items.controls; let i = index" [formGroupName]="i">
-            <td>{{ it.value.nombre }}</td>
-            <td>{{ it.value.stockSistema }}</td>
-            <td><input type="number" formControlName="stockReal" /></td>
-            <td>{{ (it.value.stockReal ?? it.value.stockSistema) - it.value.stockSistema }}</td>
-          </tr>
-          <tr *ngIf="items.length === 0"><td colspan="4">No hay productos.</td></tr>
-        </tbody>
-      </table>
-      <button type="submit" [disabled]="guardando()">Guardar revisión</button>
+      <div class="ui-card">
+        <table class="ui-table ui-table--cards">
+          <thead>
+            <tr><th>Producto</th><th>Stock sistema</th><th>Stock real</th><th>Diferencia</th></tr>
+          </thead>
+          <tbody formArrayName="items">
+            <tr *ngFor="let it of items.controls; let i = index" [formGroupName]="i">
+              <td data-label="Producto">{{ it.value.nombre }}</td>
+              <td data-label="Stock sistema" class="mono">{{ it.value.stockSistema }}</td>
+              <td data-label="Stock real">
+                <input class="ui-control input-num" type="number" min="0" appStockInput formControlName="stockReal" />
+              </td>
+              <td
+                data-label="Diferencia"
+                class="mono"
+                [ngClass]="{ pos: diferencia(it) > 0, neg: diferencia(it) < 0 }"
+              >
+                {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) }}
+              </td>
+            </tr>
+            <tr *ngIf="items.length === 0"><td colspan="4" class="muted ui-cell-full">No hay productos.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="acciones">
+        <button class="ui-btn ui-btn--primary" type="submit" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar revisión' }}
+        </button>
+      </div>
     </form>
   `,
+  styles: [
+    `
+      .head { margin-bottom: 14px; }
+      h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+      .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; max-width: 60ch; }
+
+      .aviso-ok {
+        background: #e7f6ee; color: #1a7f47; border: 1px solid #b7e2c8;
+        border-radius: var(--radius-sm); padding: 9px 12px; font-size: 0.875rem;
+      }
+
+      .input-num { max-width: 120px; }
+      .acciones { margin-top: 14px; }
+
+      .muted { color: var(--color-muted); font-size: 0.9rem; }
+      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      .pos { color: #1a7f47; font-weight: 700; }
+      .neg { color: var(--color-danger-strong); font-weight: 700; }
+    `,
+  ],
 })
 export class RevisionInventarioComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -46,6 +84,12 @@ export class RevisionInventarioComponent implements OnInit {
 
   get items(): FormArray {
     return this.form.get('items') as FormArray;
+  }
+
+  diferencia(ctrl: AbstractControl): number {
+    const v = ctrl.value;
+    const real = v.stockReal ?? v.stockSistema;
+    return real - v.stockSistema;
   }
 
   ngOnInit(): void {
