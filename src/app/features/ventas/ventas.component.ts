@@ -6,11 +6,12 @@ import { TipoPago, Venta, VentaDetallada } from '../../core/models/venta.model';
 import { ComandaItem } from '../../core/models/comanda.model';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { MonthPickerComponent } from '../../shared/components/month-picker.component';
+import { PaginacionComponent } from '../../shared/components/paginacion.component';
 
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule, ClpPipe, MonthPickerComponent],
+  imports: [CommonModule, ClpPipe, MonthPickerComponent, PaginacionComponent],
   template: `
     <div class="head">
       <h2>Ventas</h2>
@@ -81,25 +82,12 @@ import { MonthPickerComponent } from '../../shared/components/month-picker.compo
         </tbody>
       </table>
 
-      <nav class="paginacion" *ngIf="totalPaginas() > 1">
-        <button
-          class="ui-btn ui-btn--secondary ui-btn--sm"
-          type="button"
-          [disabled]="page() <= 1"
-          (click)="irAPagina(page() - 1)"
-        >
-          ← Anterior
-        </button>
-        <span class="pag-info">Página {{ page() }} de {{ totalPaginas() }}</span>
-        <button
-          class="ui-btn ui-btn--secondary ui-btn--sm"
-          type="button"
-          [disabled]="page() >= totalPaginas()"
-          (click)="irAPagina(page() + 1)"
-        >
-          Siguiente →
-        </button>
-      </nav>
+      <app-paginacion
+        [page]="page()"
+        [total]="total()"
+        [pageSize]="pageSize"
+        (pageChange)="irAPagina($event)"
+      ></app-paginacion>
     </div>
   `,
   styles: [
@@ -111,9 +99,6 @@ import { MonthPickerComponent } from '../../shared/components/month-picker.compo
       .filtros { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
       .filtros .mes { max-width: 200px; }
       .filtros .conteo { color: var(--color-muted); font-size: 0.85rem; margin-left: auto; align-self: center; }
-
-      .paginacion { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
-      .pag-info { color: var(--color-ink-2); font-size: 0.85rem; font-weight: 600; }
 
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
@@ -142,7 +127,7 @@ import { MonthPickerComponent } from '../../shared/components/month-picker.compo
 })
 export class VentasComponent implements OnInit {
   private readonly ventasService = inject(VentasService);
-  private readonly pageSize = 20;
+  readonly pageSize = 20;
 
   readonly ventas = signal<Venta[]>([]);
   readonly error = signal<string | null>(null);
