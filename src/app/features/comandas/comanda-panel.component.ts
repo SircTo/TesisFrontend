@@ -13,6 +13,7 @@ import { TipoCliente } from '../../core/models/tipo-cliente.model';
 import { TipoPago } from '../../core/models/venta.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
+import { redondearPorcentaje } from '../../shared/pipes/porcentaje.pipe';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 /**
@@ -38,6 +39,19 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 
       <!-- Catálogo: elegir productos tocándolos (solo comanda abierta) -->
       <div class="catalogo" *ngIf="c.estado === 'abierta'">
+        <div class="buscar">
+          <input
+            class="ui-control"
+            type="text"
+            placeholder="Buscar producto…"
+            [value]="busqueda()"
+            (input)="busqueda.set($any($event.target).value)"
+          />
+          <button type="button" class="buscar-x" *ngIf="busqueda()" aria-label="Limpiar búsqueda" (click)="busqueda.set('')">
+            ×
+          </button>
+        </div>
+
         <div class="cat-pills">
           <button type="button" class="ui-pill" [class.on]="categoriaFiltro() === null" (click)="categoriaFiltro.set(null)">Todas</button>
           <button
@@ -56,19 +70,23 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
             <span class="pprecio mono">{{ p.precio | clp }}</span>
           </button>
         </div>
-        <p class="empty" *ngIf="productosFiltrados().length === 0">No hay productos disponibles.</p>
+        <p class="empty" *ngIf="productosFiltrados().length === 0 && !busqueda()">No hay productos disponibles.</p>
+        <p class="empty" *ngIf="productosFiltrados().length === 0 && busqueda()">
+          Sin resultados para “{{ busqueda() }}”.
+        </p>
       </div>
 
       <!-- Productos de la comanda -->
-      <table class="ui-table">
-        <thead>
-          <tr>
-            <th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th>
-            <th *ngIf="c.estado === 'abierta'"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let it of c.items">
+      <div class="items-scroll">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th>
+              <th *ngIf="c.estado === 'abierta'"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let it of c.items">
             <td>{{ it.producto_nombre }}</td>
             <td>
               <div class="qty" *ngIf="c.estado === 'abierta'; else soloCant">
@@ -86,13 +104,14 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           </tr>
           <tr *ngIf="c.items.length === 0"><td colspan="5">Aún no hay productos.</td></tr>
         </tbody>
-      </table>
+        </table>
+      </div>
 
       <label class="ui-field tc" *ngIf="c.estado === 'abierta'">
         Tipo de cliente
         <app-select
           [options]="tipoClienteOptions()"
-          [value]="c.tipo_cliente_id"
+          [value]="tipoClienteValor(c)"
           (valueChange)="cambiarTipoCliente($any($event))"
         ></app-select>
       </label>
@@ -120,8 +139,6 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
       <div class="cobro" *ngIf="c.estado === 'entregada'">
         <h4>Cobro</h4>
         <form [formGroup]="formCobro" (ngSubmit)="cobrar()">
-          <label class="ui-field">Propina <input class="ui-control" type="number" formControlName="propina" /></label>
-
           <div formArrayName="pagos" class="pagos">
             <div class="pago" *ngFor="let p of pagos.controls; let i = index" [formGroupName]="i">
               <span class="pn">Pago {{ i + 1 }}</span>
@@ -132,7 +149,8 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
             <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="agregarPago()">Agregar pago</button>
           </div>
 
-          <table class="ui-table">
+          <!-- Con un solo pago, todos los productos se asocian a él automáticamente. -->
+          <table class="ui-table" *ngIf="pagos.length > 1">
             <thead><tr><th>Producto</th><th>Monto</th><th>Pago</th></tr></thead>
             <tbody>
               <tr *ngFor="let it of c.items">
@@ -148,6 +166,33 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
               </tr>
             </tbody>
           </table>
+
+          <div class="propina">
+            <span class="pl">Propina</span>
+            <div class="pct-row">
+              <input
+                class="ui-control pct-input"
+                type="number"
+                min="0"
+                max="100"
+                list="propina-sugeridas"
+                placeholder="%"
+                [value]="propinaManual() ? '' : (propinaPorcentaje() ?? '')"
+                (change)="cambiarPropinaPctManual($any($event.target).value)"
+              />
+              <datalist id="propina-sugeridas">
+                <option *ngFor="let pct of propinaPcts" [value]="pct"></option>
+              </datalist>
+              <span class="pct-signo">%</span>
+              <input
+                class="ui-control pct-monto"
+                type="number"
+                min="0"
+                formControlName="propina"
+                (input)="onPropinaMontoInput()"
+              />
+            </div>
+          </div>
 
           <div class="mono totales">
             Monto a pagar: <strong>{{ montoAPagar() | clp }}</strong> · Suma de pagos: {{ sumaPagos() | clp }}
@@ -169,8 +214,18 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
       .tc { max-width: 320px; margin-bottom: 14px; }
 
       .catalogo { margin: 12px 0 16px; }
+      .buscar { position: relative; margin-bottom: 10px; }
+      .buscar .ui-control { width: 100%; padding-right: 36px; }
+      .buscar-x {
+        position: absolute; top: 0; right: 0; height: 100%; width: 36px;
+        border: 0; background: none; color: var(--color-muted); font-size: 1.2rem; line-height: 1; cursor: pointer;
+      }
+      .buscar-x:hover { color: var(--color-ink); }
       .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-      .prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px; }
+      .prod-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px;
+        max-height: min(320px, 42vh); overflow-y: auto; padding-right: 4px;
+      }
       .prod {
         display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left;
         min-height: 58px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
@@ -180,6 +235,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
       .prod .pnombre { font-weight: 600; font-size: 0.9rem; line-height: 1.15; }
       .prod .pprecio { font-size: 0.8rem; color: var(--color-muted); }
       .empty { color: var(--color-muted); font-size: 0.9rem; }
+
+      .items-scroll { max-height: min(280px, 34vh); overflow-y: auto; margin-bottom: 12px; }
+      .items-scroll thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
 
       .qty { display: inline-flex; align-items: center; gap: 8px; }
       .qbtn {
@@ -200,6 +258,22 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
       .pago .pn { font-size: 0.8rem; font-weight: 600; color: var(--color-muted); min-width: 56px; }
       .pago .ui-control { flex: 1 1 auto; min-width: 0; }
       .pago app-select { flex: 1 1 auto; min-width: 0; }
+
+      .propina { display: flex; flex-direction: column; gap: 8px; }
+      .propina .pl { font-size: 0.8125rem; font-weight: 600; color: var(--color-ink-2); }
+      .pct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .pct-input {
+        width: 60px; padding: 0 8px; text-align: center;
+        -moz-appearance: textfield;
+      }
+      .pct-input::-webkit-outer-spin-button,
+      .pct-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      .pct-signo { color: var(--color-muted); font-weight: 600; }
+      .pct-monto { width: 130px; margin-left: auto; }
+
       .totales { color: var(--color-ink-2); }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
     `,
@@ -224,10 +298,17 @@ export class ComandaPanelComponent implements OnInit {
   readonly productos = signal<Producto[]>([]);
   readonly categorias = signal<Categoria[]>([]);
   readonly categoriaFiltro = signal<number | null>(null);
+  readonly busqueda = signal('');
   readonly tipos = signal<TipoCliente[]>([]);
   readonly error = signal<string | null>(null);
   readonly asignaciones = signal<Record<number, number | null>>({});
   private contadorPago = 0;
+
+  // Propina por porcentaje (10/20/30% o uno escrito a mano); también editable como monto.
+  readonly propinaPcts = [10, 20, 30];
+  readonly propinaPorcentaje = signal<number | null>(10);
+  readonly propinaManual = signal(false);
+  private propinaInicializada = false;
 
   readonly tipoPagoOptions: SelectOption[] = [
     { value: 'efectivo', label: 'Efectivo' },
@@ -261,9 +342,23 @@ export class ComandaPanelComponent implements OnInit {
 
   productosFiltrados(): Producto[] {
     const cat = this.categoriaFiltro();
+    const q = this.normalizar(this.busqueda());
     return this.productos().filter(
-      (p) => p.disponibilidad && p.estado === 'activo' && (cat === null || p.categoria_id === cat)
+      (p) =>
+        p.disponibilidad &&
+        p.estado === 'activo' &&
+        (cat === null || p.categoria_id === cat) &&
+        (q === '' || this.normalizar(p.nombre).includes(q))
     );
+  }
+
+  // Compara ignorando mayúsculas y tildes ("cafe" también encuentra "Café").
+  private normalizar(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim();
   }
 
   subtotalItem(it: ComandaItem): number {
@@ -282,6 +377,7 @@ export class ComandaPanelComponent implements OnInit {
     this.service.obtener(this.comandaId).subscribe({
       next: (c) => {
         this.sel.set(c);
+        this.inicializarCobroSiCorresponde(c);
         this.listo.emit();
       },
       error: (err) => {
@@ -293,14 +389,30 @@ export class ComandaPanelComponent implements OnInit {
 
   private tras(actualizada: ComandaDetallada): void {
     this.sel.set(actualizada);
+    this.inicializarCobroSiCorresponde(actualizada);
     this.cambiado.emit();
   }
 
+  // Al llegar a "entregada" por primera vez, deja la propina en 10% y, si hay un solo
+  // pago, le asigna de inmediato el monto total a pagar (no hace falta elegir nada).
+  private inicializarCobroSiCorresponde(c: ComandaDetallada): void {
+    if (c.estado !== 'entregada' || this.propinaInicializada) return;
+    this.propinaInicializada = true;
+    this.elegirPropinaPct(this.propinaPorcentaje() ?? 10);
+  }
+
+  // Ordenados de menor a mayor descuento; el de 0% ("General") es el que va por defecto.
   tipoClienteOptions(): SelectOption[] {
-    return [
-      { value: null, label: '— sin tipo —' },
-      ...this.tipos().map((t) => ({ value: t.id, label: `${t.nombre} (${t.porcentaje_descuento}%)` })),
-    ];
+    return [...this.tipos()]
+      .sort((a, b) => redondearPorcentaje(a.porcentaje_descuento) - redondearPorcentaje(b.porcentaje_descuento))
+      .map((t) => ({ value: t.id, label: `${t.nombre} (${redondearPorcentaje(t.porcentaje_descuento)}%)` }));
+  }
+
+  // Si la comanda aún no tiene tipo de cliente asignado, se muestra seleccionado el de 0% (General).
+  tipoClienteValor(c: ComandaDetallada): number | null {
+    if (c.tipo_cliente_id !== null) return c.tipo_cliente_id;
+    const general = this.tipos().find((t) => redondearPorcentaje(t.porcentaje_descuento) === 0);
+    return general ? general.id : null;
   }
 
   cambiarTipoCliente(tipoClienteId: number | null): void {
@@ -394,6 +506,7 @@ export class ComandaPanelComponent implements OnInit {
       return copia;
     });
     this.recalcular();
+    this.sincronizarPagoUnico();
   }
 
   pagoOptions(): SelectOption[] {
@@ -431,6 +544,41 @@ export class ComandaPanelComponent implements OnInit {
 
   sumaPagos(): number {
     return this.pagos.controls.reduce((s, c) => s + (c.get('monto')?.value ?? 0), 0);
+  }
+
+  private elegirPropinaPct(pct: number): void {
+    this.propinaPorcentaje.set(pct);
+    this.propinaManual.set(false);
+    this.formCobro.controls.propina.setValue(this.calcularPropina(pct));
+    this.sincronizarPagoUnico();
+  }
+
+  cambiarPropinaPctManual(valor: string): void {
+    const pct = valor === '' ? null : Number(valor);
+    this.propinaPorcentaje.set(Number.isFinite(pct) ? pct : null);
+    this.propinaManual.set(false);
+    if (pct !== null && Number.isFinite(pct)) {
+      this.formCobro.controls.propina.setValue(this.calcularPropina(pct));
+    }
+    this.sincronizarPagoUnico();
+  }
+
+  // El monto de propina también se puede escribir a mano: deja de seguir al porcentaje.
+  onPropinaMontoInput(): void {
+    this.propinaManual.set(true);
+    this.sincronizarPagoUnico();
+  }
+
+  private calcularPropina(pct: number): number {
+    const total = this.sel()?.resumen.total ?? 0;
+    return Math.round((total * pct) / 100);
+  }
+
+  // Con un solo método de pago no hay nada que repartir: se le asigna el total a pagar.
+  private sincronizarPagoUnico(): void {
+    if (this.pagos.length === 1) {
+      this.pagos.at(0).get('monto')?.setValue(this.montoAPagar());
+    }
   }
 
   cobrar(): void {
