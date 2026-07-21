@@ -20,28 +20,43 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
 
     <form [formGroup]="form" (ngSubmit)="guardar()">
       <div class="ui-card">
-        <table class="ui-table ui-table--cards">
-          <thead>
-            <tr><th>Producto</th><th>Stock sistema</th><th>Stock real</th><th>Diferencia</th></tr>
-          </thead>
-          <tbody formArrayName="items">
-            <tr *ngFor="let it of items.controls; let i = index" [formGroupName]="i">
-              <td data-label="Producto">{{ it.value.nombre }}</td>
-              <td data-label="Stock sistema" class="mono">{{ it.value.stockSistema }}</td>
-              <td data-label="Stock real">
-                <input class="ui-control input-num" type="number" min="0" appStockInput formControlName="stockReal" />
-              </td>
-              <td
-                data-label="Diferencia"
-                class="mono"
-                [ngClass]="{ pos: diferencia(it) > 0, neg: diferencia(it) < 0 }"
+        <input
+          class="ui-control buscar-input"
+          type="text"
+          placeholder="Buscar producto…"
+          [value]="busqueda()"
+          (input)="busqueda.set($any($event.target).value)"
+        />
+        <!-- Todos los productos se cargan de una vez (el formulario se guarda completo);
+             para que la página no se extienda sin límite, la tabla tiene su propio scroll. -->
+        <div class="revision-scroll">
+          <table class="ui-table ui-table--cards">
+            <thead>
+              <tr><th>Producto</th><th>Stock sistema</th><th>Stock real</th><th>Diferencia</th></tr>
+            </thead>
+            <tbody formArrayName="items">
+              <tr
+                *ngFor="let it of items.controls; let i = index"
+                [formGroupName]="i"
+                [style.display]="filaVisible(it) ? null : 'none'"
               >
-                {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) }}
-              </td>
-            </tr>
-            <tr *ngIf="items.length === 0"><td colspan="4" class="muted ui-cell-full">No hay productos.</td></tr>
-          </tbody>
-        </table>
+                <td data-label="Producto">{{ it.value.nombre }}</td>
+                <td data-label="Stock sistema" class="mono">{{ it.value.stockSistema }}</td>
+                <td data-label="Stock real">
+                  <input class="ui-control input-num" type="number" min="0" appStockInput formControlName="stockReal" />
+                </td>
+                <td
+                  data-label="Diferencia"
+                  class="mono"
+                  [ngClass]="{ pos: diferencia(it) > 0, neg: diferencia(it) < 0 }"
+                >
+                  {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) }}
+                </td>
+              </tr>
+              <tr *ngIf="items.length === 0"><td colspan="4" class="muted ui-cell-full">No hay productos.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="acciones">
@@ -65,6 +80,10 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
       .input-num { max-width: 120px; }
       .acciones { margin-top: 14px; }
 
+      .buscar-input { margin-bottom: 14px; }
+      .revision-scroll { max-height: min(480px, 55vh); overflow-y: auto; }
+      .revision-scroll thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
+
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .pos { color: #1a7f47; font-weight: 700; }
@@ -79,6 +98,7 @@ export class RevisionInventarioComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly mensaje = signal<string | null>(null);
   readonly guardando = signal(false);
+  readonly busqueda = signal('');
 
   readonly form = this.fb.group({ items: this.fb.array<FormGroup>([]) });
 
@@ -90,6 +110,22 @@ export class RevisionInventarioComponent implements OnInit {
     const v = ctrl.value;
     const real = v.stockReal ?? v.stockSistema;
     return real - v.stockSistema;
+  }
+
+  // Solo oculta filas que no calzan con la búsqueda (no las quita del FormArray),
+  // así no se pierden ediciones sin guardar al filtrar.
+  filaVisible(ctrl: AbstractControl): boolean {
+    const q = this.normalizar(this.busqueda());
+    if (!q) return true;
+    return this.normalizar(ctrl.value.nombre).includes(q);
+  }
+
+  private normalizar(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim();
   }
 
   ngOnInit(): void {
