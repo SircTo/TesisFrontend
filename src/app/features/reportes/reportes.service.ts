@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { Pagina } from '../../shared/models/pagina.model';
 
 export interface ReporteVenta {
   id: number;
@@ -61,13 +62,6 @@ export interface MovimientoReporte {
   entidad_id: number | null;
   detalle: string | null;
   created_at: string;
-}
-
-export interface Pagina<T> {
-  data: T[];
-  total: number;
-  page: number;
-  pageSize: number;
 }
 
 type Filtros = Record<string, string | number | boolean | null | undefined>;
