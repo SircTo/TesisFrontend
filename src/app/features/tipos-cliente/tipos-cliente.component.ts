@@ -6,11 +6,12 @@ import { TiposClienteService } from './tipos-cliente.service';
 import { TipoCliente } from '../../core/models/tipo-cliente.model';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { StockInputDirective } from '../../shared/directives/stock-input.directive';
+import { PorcentajePipe } from '../../shared/pipes/porcentaje.pipe';
 
 @Component({
   selector: 'app-tipos-cliente',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, StockInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, StockInputDirective, PorcentajePipe],
   template: `
     <div class="head">
       <h2>Tipos de cliente</h2>
@@ -48,7 +49,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
           <tbody>
             <tr *ngFor="let t of tipos()">
               <td data-label="Nombre">{{ t.nombre }}</td>
-              <td data-label="Descuento" class="mono">{{ t.porcentaje_descuento }}%</td>
+              <td data-label="Descuento" class="mono">{{ t.porcentaje_descuento | porcentaje }}</td>
               <td data-label="Estado">
                 <span class="ui-badge" [ngClass]="t.estado === 'activo' ? '' : 'ui-badge--muted'">{{ t.estado }}</span>
               </td>
