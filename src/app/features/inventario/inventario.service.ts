@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { Categoria } from '../../core/models/categoria.model';
 import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
+import { MovimientoStock } from '../../core/models/movimiento-stock.model';
 import { Pagina } from '../../shared/models/pagina.model';
 
 export interface NuevoProducto {
@@ -79,6 +80,17 @@ export class InventarioService {
 
   revisarInventario(items: { producto_id: number; stock_real: number }[]): Observable<{ corregidos: number }> {
     return this.http.post<{ corregidos: number }>(`${this.api}/productos/revision`, { items });
+  }
+
+  // Historial de movimientos de stock de un producto: es un log, siempre paginado.
+  historialStock(
+    productoId: number,
+    opciones: { page?: number; pageSize?: number } = {}
+  ): Observable<Pagina<MovimientoStock>> {
+    const params = new HttpParams()
+      .set('page', String(opciones.page ?? 1))
+      .set('pageSize', String(opciones.pageSize ?? 20));
+    return this.http.get<Pagina<MovimientoStock>>(`${this.api}/productos/${productoId}/movimientos`, { params });
   }
 
   // --- Avisos de stock ---

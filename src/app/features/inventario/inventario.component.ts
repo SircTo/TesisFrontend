@@ -13,6 +13,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { PaginacionComponent } from '../../shared/components/paginacion.component';
+import { HistorialStockComponent } from './historial-stock.component';
 
 @Component({
   selector: 'app-inventario',
@@ -25,6 +26,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
     StockInputDirective,
     SelectComponent,
     PaginacionComponent,
+    HistorialStockComponent,
   ],
   template: `
     <div class="head">
@@ -91,7 +93,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
             <tr>
               <th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th>
               <th>Mínimo</th><th>Disp.</th><th>Área</th><th>Estado</th>
-              <th *ngIf="puedeGestionar()" class="ta-right">Acción</th>
+              <th class="ta-right">Acción</th>
             </tr>
           </thead>
           <tbody>
@@ -110,8 +112,18 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
               <td data-label="Estado">
                 <span class="ui-badge" [ngClass]="p.estado === 'activo' ? '' : 'ui-badge--muted'">{{ p.estado }}</span>
               </td>
-              <td data-label="Acción" class="ta-right" *ngIf="puedeGestionar()">
-                <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="iniciarEdicion(p)">Editar</button>
+              <td data-label="Acción" class="ta-right acciones-fila">
+                <button
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  type="button"
+                  *ngIf="puedeGestionar()"
+                  (click)="iniciarEdicion(p)"
+                >
+                  Editar
+                </button>
+                <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="verHistorial(p)">
+                  Historial
+                </button>
               </td>
             </tr>
             <tr *ngIf="productosTabla().length === 0">
@@ -224,6 +236,13 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
         </table>
       </section>
     </div>
+
+    <app-historial-stock
+      *ngIf="historialProducto() as h"
+      [productoId]="h.id"
+      [nombreProducto]="h.nombre"
+      (cerrar)="cerrarHistorial()"
+    ></app-historial-stock>
   `,
   styles: [
     `
@@ -259,6 +278,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .bajo { color: var(--color-danger-strong); font-weight: 700; }
       .ta-right { text-align: right; }
+      .acciones-fila { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
     `,
   ],
 })
@@ -334,6 +354,9 @@ export class InventarioComponent implements OnInit {
     cantidad: [null as number | null, [Validators.required]],
     motivo: [''],
   });
+
+  // Historial de stock (diálogo)
+  readonly historialProducto = signal<{ id: number; nombre: string } | null>(null);
 
   // Edición de producto (RF_06/RF_18)
   readonly editando = signal<Producto | null>(null);
@@ -509,6 +532,14 @@ export class InventarioComponent implements OnInit {
 
   cancelarEdicion(): void {
     this.editando.set(null);
+  }
+
+  verHistorial(p: Producto): void {
+    this.historialProducto.set({ id: p.id, nombre: p.nombre });
+  }
+
+  cerrarHistorial(): void {
+    this.historialProducto.set(null);
   }
 
   guardarEdicion(): void {
