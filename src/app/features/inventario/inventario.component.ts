@@ -11,6 +11,7 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
 import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-inventario',
@@ -52,7 +53,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           </label>
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
-            <button class="ui-btn ui-btn--primary" type="submit">Crear producto</button>
+            <button class="ui-btn ui-btn--primary" type="submit" [disabled]="creandoProducto()">
+              {{ creandoProducto() ? 'Creando…' : 'Crear producto' }}
+            </button>
           </div>
         </form>
       </section>
@@ -120,7 +123,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           </label>
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
-            <button class="ui-btn ui-btn--primary" type="submit">Guardar cambios</button>
+            <button class="ui-btn ui-btn--primary" type="submit" [disabled]="guardandoEdicion()">
+              {{ guardandoEdicion() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
             <button class="ui-btn ui-btn--secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
           </div>
         </form>
@@ -145,7 +150,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           </label>
           <label class="ui-field">Motivo <input class="ui-control" formControlName="motivo" /></label>
           <div class="form-actions">
-            <button class="ui-btn ui-btn--primary" type="submit">Aplicar ajuste</button>
+            <button class="ui-btn ui-btn--primary" type="submit" [disabled]="ajustandoStock()">
+              {{ ajustandoStock() ? 'Aplicando…' : 'Aplicar ajuste' }}
+            </button>
           </div>
         </form>
       </section>
@@ -160,7 +167,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           class="inline-form"
         >
           <input class="ui-control" formControlName="nombre" placeholder="Nueva categoría" />
-          <button class="ui-btn ui-btn--primary" type="submit">Crear</button>
+          <button class="ui-btn ui-btn--primary" type="submit" [disabled]="creandoCategoria()">
+            {{ creandoCategoria() ? 'Creando…' : 'Crear' }}
+          </button>
         </form>
         <div class="chips">
           <span class="chip" *ngFor="let c of categorias()" [class.off]="c.estado !== 'activo'">{{ c.nombre }}</span>
@@ -221,12 +230,18 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 export class InventarioComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(InventarioService);
+  private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
 
   readonly categorias = signal<Categoria[]>([]);
   readonly productos = signal<Producto[]>([]);
   readonly avisos = signal<AvisoStock[]>([]);
   readonly error = signal<string | null>(null);
+
+  readonly creandoCategoria = signal(false);
+  readonly creandoProducto = signal(false);
+  readonly guardandoEdicion = signal(false);
+  readonly ajustandoStock = signal(false);
 
   readonly areaOptions: SelectOption[] = [
     { value: 'cocina', label: 'Cocina' },
@@ -334,12 +349,18 @@ export class InventarioComponent implements OnInit {
       return;
     }
     this.error.set(null);
+    this.creandoCategoria.set(true);
     this.service.crearCategoria(this.formCategoria.getRawValue()).subscribe({
       next: () => {
+        this.creandoCategoria.set(false);
         this.formCategoria.reset();
         this.cargarCategorias();
+        this.toast.exito('Categoría creada.');
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear la categoría.'),
+      error: (err) => {
+        this.creandoCategoria.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo crear la categoría.');
+      },
     });
   }
 
@@ -350,6 +371,7 @@ export class InventarioComponent implements OnInit {
     }
     const v = this.formProducto.getRawValue();
     this.error.set(null);
+    this.creandoProducto.set(true);
     this.service
       .crearProducto({
         nombre: v.nombre,
@@ -362,11 +384,16 @@ export class InventarioComponent implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.creandoProducto.set(false);
           this.formProducto.reset({ area: 'cocina', disponibilidad: true, stock: 0, stockMinimo: 0 });
           this.cargarProductos();
           if (this.puedeVerAvisos()) this.cargarAvisos();
+          this.toast.exito('Producto creado.');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear el producto.'),
+        error: (err) => {
+          this.creandoProducto.set(false);
+          this.error.set(err?.error?.message ?? 'No se pudo crear el producto.');
+        },
       });
   }
 
@@ -395,6 +422,7 @@ export class InventarioComponent implements OnInit {
     }
     const v = this.formEditar.getRawValue();
     this.error.set(null);
+    this.guardandoEdicion.set(true);
     this.service
       .actualizarProducto(e.id, {
         nombre: v.nombre,
@@ -407,11 +435,16 @@ export class InventarioComponent implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.guardandoEdicion.set(false);
           this.editando.set(null);
           this.cargarProductos();
           if (this.puedeVerAvisos()) this.cargarAvisos();
+          this.toast.exito('Producto actualizado.');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo actualizar el producto.'),
+        error: (err) => {
+          this.guardandoEdicion.set(false);
+          this.error.set(err?.error?.message ?? 'No se pudo actualizar el producto.');
+        },
       });
   }
 
@@ -423,15 +456,21 @@ export class InventarioComponent implements OnInit {
       return;
     }
     this.error.set(null);
+    this.ajustandoStock.set(true);
     this.service
       .ajustarStock(v.productoId as number, { cantidad: v.cantidad as number, motivo: v.motivo || undefined })
       .subscribe({
         next: () => {
+          this.ajustandoStock.set(false);
           this.formStock.reset();
           this.cargarProductos();
           if (this.puedeVerAvisos()) this.cargarAvisos();
+          this.toast.exito('Stock ajustado.');
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo ajustar el stock.'),
+        error: (err) => {
+          this.ajustandoStock.set(false);
+          this.error.set(err?.error?.message ?? 'No se pudo ajustar el stock.');
+        },
       });
   }
 }

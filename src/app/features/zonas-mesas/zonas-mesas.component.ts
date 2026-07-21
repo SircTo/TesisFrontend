@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-zonas-mesas',
@@ -82,7 +83,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
               Zona
               <app-select [options]="zonaOptions()" placeholder="Selecciona una zona" formControlName="zonaId"></app-select>
             </label>
-            <button class="ui-btn ui-btn--primary" type="submit">Crear mesa</button>
+            <button class="ui-btn ui-btn--primary" type="submit" [disabled]="creandoMesa()">
+              {{ creandoMesa() ? 'Creando…' : 'Crear mesa' }}
+            </button>
           </form>
         </div>
 
@@ -91,7 +94,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           <form [formGroup]="formZona" (ngSubmit)="crearZona()">
             <label class="ui-field">Nombre <input class="ui-control" formControlName="nombre" /></label>
             <label class="ui-field">Descripción <input class="ui-control" formControlName="descripcion" /></label>
-            <button class="ui-btn ui-btn--primary" type="submit">Crear zona</button>
+            <button class="ui-btn ui-btn--primary" type="submit" [disabled]="creandoZona()">
+              {{ creandoZona() ? 'Creando…' : 'Crear zona' }}
+            </button>
           </form>
         </div>
       </div>
@@ -106,7 +111,11 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
               <td>{{ z.descripcion }}</td>
               <td><span class="ui-badge" [class.ui-badge--muted]="z.estado !== 'activo'">{{ z.estado }}</span></td>
               <td>
-                <app-estado-toggle [activo]="z.estado === 'activo'" (toggle)="alternarEstadoZona(z)"></app-estado-toggle>
+                <app-estado-toggle
+                  [activo]="z.estado === 'activo'"
+                  [disabled]="alternandoZonaId() === z.id"
+                  (toggle)="alternarEstadoZona(z)"
+                ></app-estado-toggle>
               </td>
             </tr>
             <tr *ngIf="zonas().length === 0"><td colspan="4">No hay zonas.</td></tr>
@@ -221,6 +230,7 @@ export class ZonasMesasComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(ZonasMesasService);
   private readonly comandas = inject(ComandasService);
+  private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
 
   readonly zonas = signal<Zona[]>([]);
@@ -237,6 +247,10 @@ export class ZonasMesasComponent implements OnInit {
   readonly panelMesaNumero = signal<number | undefined>(undefined);
   readonly panelListo = signal(false);
   readonly cerrando = signal(false);
+
+  readonly creandoZona = signal(false);
+  readonly creandoMesa = signal(false);
+  readonly alternandoZonaId = signal<number | null>(null);
 
   readonly formZona = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],
@@ -347,21 +361,36 @@ export class ZonasMesasComponent implements OnInit {
       return;
     }
     this.error.set(null);
+    this.creandoZona.set(true);
     this.service.crearZona(this.formZona.getRawValue()).subscribe({
       next: () => {
+        this.creandoZona.set(false);
         this.formZona.reset();
         this.cargarZonas();
+        this.toast.exito('Zona creada.');
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear la zona.'),
+      error: (err) => {
+        this.creandoZona.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo crear la zona.');
+      },
     });
   }
 
   alternarEstadoZona(z: Zona): void {
+    if (this.alternandoZonaId() !== null) return;
     const estado = z.estado === 'activo' ? 'inactivo' : 'activo';
     this.error.set(null);
+    this.alternandoZonaId.set(z.id);
     this.service.actualizarZona(z.id, { estado }).subscribe({
-      next: () => this.cargarZonas(),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado de la zona.'),
+      next: () => {
+        this.alternandoZonaId.set(null);
+        this.cargarZonas();
+        this.toast.exito(estado === 'activo' ? 'Zona activada.' : 'Zona desactivada.');
+      },
+      error: (err) => {
+        this.alternandoZonaId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado de la zona.');
+      },
     });
   }
 
@@ -372,12 +401,18 @@ export class ZonasMesasComponent implements OnInit {
     }
     const { numero, zonaId } = this.formMesa.getRawValue();
     this.error.set(null);
+    this.creandoMesa.set(true);
     this.service.crearMesa({ numero: numero as number, zona_id: zonaId as number }).subscribe({
       next: () => {
+        this.creandoMesa.set(false);
         this.formMesa.reset();
         this.cargarMesas();
+        this.toast.exito('Mesa creada.');
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear la mesa.'),
+      error: (err) => {
+        this.creandoMesa.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo crear la mesa.');
+      },
     });
   }
 }

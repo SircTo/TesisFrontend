@@ -7,6 +7,7 @@ import { TipoCliente } from '../../core/models/tipo-cliente.model';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 import { PorcentajePipe } from '../../shared/pipes/porcentaje.pipe';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-tipos-cliente',
@@ -33,7 +34,9 @@ import { PorcentajePipe } from '../../shared/pipes/porcentaje.pipe';
             Descuento (%)
             <input class="ui-control" type="number" min="0" max="100" appStockInput formControlName="porcentajeDescuento" />
           </label>
-          <button class="ui-btn ui-btn--primary ui-btn--block" type="submit">Registrar</button>
+          <button class="ui-btn ui-btn--primary ui-btn--block" type="submit" [disabled]="guardando()">
+            {{ guardando() ? 'Registrando…' : 'Registrar' }}
+          </button>
         </form>
       </section>
 
@@ -54,7 +57,11 @@ import { PorcentajePipe } from '../../shared/pipes/porcentaje.pipe';
                 <span class="ui-badge" [ngClass]="t.estado === 'activo' ? '' : 'ui-badge--muted'">{{ t.estado }}</span>
               </td>
               <td data-label="Activo" class="ta-right">
-                <app-estado-toggle [activo]="t.estado === 'activo'" (toggle)="alternarEstado(t)"></app-estado-toggle>
+                <app-estado-toggle
+                  [activo]="t.estado === 'activo'"
+                  [disabled]="alternandoId() === t.id"
+                  (toggle)="alternarEstado(t)"
+                ></app-estado-toggle>
               </td>
             </tr>
             <tr *ngIf="tipos().length === 0">
@@ -86,9 +93,12 @@ import { PorcentajePipe } from '../../shared/pipes/porcentaje.pipe';
 export class TiposClienteComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(TiposClienteService);
+  private readonly toast = inject(ToastService);
 
   readonly tipos = signal<TipoCliente[]>([]);
   readonly error = signal<string | null>(null);
+  readonly guardando = signal(false);
+  readonly alternandoId = signal<number | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],
@@ -113,21 +123,36 @@ export class TiposClienteComponent implements OnInit {
     }
     const { nombre, porcentajeDescuento } = this.form.getRawValue();
     this.error.set(null);
+    this.guardando.set(true);
     this.service.crear({ nombre, porcentaje_descuento: porcentajeDescuento as number }).subscribe({
       next: () => {
+        this.guardando.set(false);
         this.form.reset({ porcentajeDescuento: 0 });
         this.cargar();
+        this.toast.exito('Tipo de cliente registrado.');
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo registrar el tipo de cliente.'),
+      error: (err) => {
+        this.guardando.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo registrar el tipo de cliente.');
+      },
     });
   }
 
   alternarEstado(t: TipoCliente): void {
+    if (this.alternandoId() !== null) return;
     const estado = t.estado === 'activo' ? 'inactivo' : 'activo';
     this.error.set(null);
+    this.alternandoId.set(t.id);
     this.service.actualizar(t.id, { estado }).subscribe({
-      next: () => this.cargar(),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado.'),
+      next: () => {
+        this.alternandoId.set(null);
+        this.cargar();
+        this.toast.exito(estado === 'activo' ? 'Tipo de cliente activado.' : 'Tipo de cliente desactivado.');
+      },
+      error: (err) => {
+        this.alternandoId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado.');
+      },
     });
   }
 }

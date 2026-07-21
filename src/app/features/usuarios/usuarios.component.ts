@@ -8,6 +8,7 @@ import { Rol } from '../../core/models/rol.model';
 import { AuthService } from '../../core/services/auth.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-usuarios',
@@ -82,7 +83,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
               <td data-label="Activo" class="ta-right">
                 <app-estado-toggle
                   [activo]="u.estado === 'activo'"
-                  [disabled]="u.id === idActual && u.estado === 'activo'"
+                  [disabled]="(u.id === idActual && u.estado === 'activo') || alternandoId() === u.id"
                   (toggle)="alternarEstado(u)"
                 ></app-estado-toggle>
               </td>
@@ -122,6 +123,7 @@ export class UsuariosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly usuariosService = inject(UsuariosService);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
 
   // Id del usuario en sesión, para impedir que desactive su propia cuenta.
   readonly idActual = this.auth.usuario()?.id ?? null;
@@ -130,6 +132,7 @@ export class UsuariosComponent implements OnInit {
   readonly cargando = signal(false);
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
+  readonly alternandoId = signal<number | null>(null);
 
   readonly rolOptions: SelectOption[] = [
     { value: 'administrador', label: 'Administrador' },
@@ -188,6 +191,7 @@ export class UsuariosComponent implements OnInit {
         this.guardando.set(false);
         this.form.reset({ rol: 'garzon', estado: 'activo' });
         this.cargar();
+        this.toast.exito('Usuario registrado.');
       },
       error: (err) => {
         this.error.set(err?.error?.message ?? 'No se pudo registrar el usuario.');
@@ -201,11 +205,20 @@ export class UsuariosComponent implements OnInit {
       this.error.set('No puedes desactivar tu propia cuenta.');
       return;
     }
+    if (this.alternandoId() !== null) return;
     const estado = u.estado === 'activo' ? 'inactivo' : 'activo';
     this.error.set(null);
+    this.alternandoId.set(u.id);
     this.usuariosService.actualizar(u.id, { estado }).subscribe({
-      next: () => this.cargar(),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado.'),
+      next: () => {
+        this.alternandoId.set(null);
+        this.cargar();
+        this.toast.exito(estado === 'activo' ? 'Usuario activado.' : 'Usuario desactivado.');
+      },
+      error: (err) => {
+        this.alternandoId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado.');
+      },
     });
   }
 }
