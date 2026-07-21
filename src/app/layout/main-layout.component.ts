@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../core/services/auth.service';
+import { ToastHostComponent } from '../shared/components/toast-host.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent],
   template: `
     <header class="topbar">
       <div class="bar">
@@ -41,6 +42,8 @@ import { AuthService } from '../core/services/auth.service';
     <main class="content">
       <router-outlet></router-outlet>
     </main>
+
+    <app-toast-host></app-toast-host>
   `,
   styles: [
     `

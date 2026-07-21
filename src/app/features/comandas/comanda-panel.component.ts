@@ -15,6 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { redondearPorcentaje } from '../../shared/pipes/porcentaje.pipe';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { ToastService } from '../../shared/services/toast.service';
 
 /**
  * Panel de gestión de una comanda (se abre al tocar una mesa).
@@ -65,9 +66,17 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           </button>
         </div>
         <div class="prod-grid">
-          <button type="button" class="prod" *ngFor="let p of productosFiltrados()" (click)="agregar(p.id)">
+          <button
+            type="button"
+            class="prod"
+            *ngFor="let p of productosFiltrados()"
+            [class.busy]="agregandoId() === p.id"
+            [disabled]="agregandoId() !== null"
+            (click)="agregar(p.id)"
+          >
             <span class="pnombre">{{ p.nombre }}</span>
-            <span class="pprecio mono">{{ p.precio | clp }}</span>
+            <span class="pprecio mono" *ngIf="agregandoId() !== p.id">{{ p.precio | clp }}</span>
+            <span class="pprecio mono" *ngIf="agregandoId() === p.id">Añadiendo…</span>
           </button>
         </div>
         <p class="empty" *ngIf="productosFiltrados().length === 0 && !busqueda()">No hay productos disponibles.</p>
@@ -86,20 +95,28 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let it of c.items">
+            <tr *ngFor="let it of c.items" [class.busy]="procesandoItemId() === it.id">
             <td>{{ it.producto_nombre }}</td>
             <td>
               <div class="qty" *ngIf="c.estado === 'abierta'; else soloCant">
-                <button type="button" class="qbtn" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
+                <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
                 <span class="qval">{{ it.cantidad }}</span>
-                <button type="button" class="qbtn" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
+                <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
               </div>
               <ng-template #soloCant>{{ it.cantidad }}</ng-template>
             </td>
             <td class="mono">{{ it.precio_unitario | clp }}</td>
             <td class="mono">{{ subtotalItem(it) | clp }}</td>
             <td *ngIf="c.estado === 'abierta'">
-              <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
+              <button
+                type="button"
+                class="ui-btn ui-btn--danger ui-btn--sm"
+                [disabled]="procesandoItemId() !== null"
+                aria-label="Quitar producto"
+                (click)="quitarItem(it.id)"
+              >
+                ×
+              </button>
             </td>
           </tr>
           <tr *ngIf="c.items.length === 0"><td colspan="5">Aún no hay productos.</td></tr>
@@ -123,16 +140,42 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
       </div>
 
       <div class="acciones">
-        <button class="ui-btn ui-btn--primary" type="button" *ngIf="c.estado === 'abierta'" (click)="cambiarEstado('en_preparacion')">
-          Confirmar (enviar a cocina)
+        <button
+          class="ui-btn ui-btn--primary"
+          type="button"
+          *ngIf="c.estado === 'abierta'"
+          [disabled]="accionEnCurso() !== null"
+          (click)="cambiarEstado('en_preparacion')"
+        >
+          {{ accionEnCurso() === 'confirmar' ? 'Enviando…' : 'Confirmar (enviar a cocina)' }}
         </button>
-        <button class="ui-btn ui-btn--primary" type="button" *ngIf="c.estado === 'en_preparacion'" (click)="cambiarEstado('entregada')">
-          Marcar entregada
+        <button
+          class="ui-btn ui-btn--primary"
+          type="button"
+          *ngIf="c.estado === 'en_preparacion'"
+          [disabled]="accionEnCurso() !== null"
+          (click)="cambiarEstado('entregada')"
+        >
+          {{ accionEnCurso() === 'entregar' ? 'Marcando…' : 'Marcar entregada' }}
         </button>
-        <button class="ui-btn ui-btn--secondary" type="button" *ngIf="c.estado === 'entregada'" (click)="solicitarCuenta()">
-          Solicitar cuenta
+        <button
+          class="ui-btn ui-btn--secondary"
+          type="button"
+          *ngIf="c.estado === 'entregada'"
+          [disabled]="accionEnCurso() !== null"
+          (click)="solicitarCuenta()"
+        >
+          {{ accionEnCurso() === 'cuenta' ? 'Solicitando…' : 'Solicitar cuenta' }}
         </button>
-        <button class="ui-btn ui-btn--danger" type="button" *ngIf="esAdmin() && activa(c)" (click)="anular()">Anular</button>
+        <button
+          class="ui-btn ui-btn--danger"
+          type="button"
+          *ngIf="esAdmin() && activa(c)"
+          [disabled]="accionEnCurso() !== null"
+          (click)="anular()"
+        >
+          {{ accionEnCurso() === 'anular' ? 'Anulando…' : 'Anular' }}
+        </button>
       </div>
 
       <!-- Cobro -->
@@ -197,7 +240,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
           <div class="mono totales">
             Monto a pagar: <strong>{{ montoAPagar() | clp }}</strong> · Suma de pagos: {{ sumaPagos() | clp }}
           </div>
-          <button class="ui-btn ui-btn--primary ui-btn--block" type="submit">Registrar cobro</button>
+          <button class="ui-btn ui-btn--primary ui-btn--block" type="submit" [disabled]="cobrando()">
+            {{ cobrando() ? 'Registrando…' : 'Registrar cobro' }}
+          </button>
         </form>
       </div>
     </div>
@@ -232,12 +277,16 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
         background: var(--color-surface); font: inherit; cursor: pointer;
       }
       .prod:hover { border-color: var(--color-navy); background: var(--color-canvas); }
+      .prod:disabled { opacity: 0.55; cursor: default; }
+      .prod.busy { opacity: 1; border-color: var(--color-navy); }
       .prod .pnombre { font-weight: 600; font-size: 0.9rem; line-height: 1.15; }
       .prod .pprecio { font-size: 0.8rem; color: var(--color-muted); }
+      .prod.busy .pprecio { color: var(--color-navy); font-weight: 600; }
       .empty { color: var(--color-muted); font-size: 0.9rem; }
 
       .items-scroll { max-height: min(280px, 34vh); overflow-y: auto; margin-bottom: 12px; }
       .items-scroll thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
+      .items-scroll tbody tr.busy { opacity: 0.55; }
 
       .qty { display: inline-flex; align-items: center; gap: 8px; }
       .qbtn {
@@ -293,6 +342,7 @@ export class ComandaPanelComponent implements OnInit {
   private readonly inventarioService = inject(InventarioService);
   private readonly tiposService = inject(TiposClienteService);
   private readonly auth = inject(AuthService);
+  private readonly toastService = inject(ToastService);
 
   readonly sel = signal<ComandaDetallada | null>(null);
   readonly productos = signal<Producto[]>([]);
@@ -303,6 +353,12 @@ export class ComandaPanelComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly asignaciones = signal<Record<number, number | null>>({});
   private contadorPago = 0;
+
+  // Feedback de acciones en curso: deshabilitan controles y evitan doble clic.
+  readonly agregandoId = signal<number | null>(null);
+  readonly procesandoItemId = signal<number | null>(null);
+  readonly accionEnCurso = signal<'confirmar' | 'entregar' | 'cuenta' | 'anular' | null>(null);
+  readonly cobrando = signal(false);
 
   // Propina por porcentaje (10/20/30% o uno escrito a mano); también editable como monto.
   readonly propinaPcts = [10, 20, 30];
@@ -423,25 +479,55 @@ export class ComandaPanelComponent implements OnInit {
     });
   }
 
-  // Añade un producto (o suma 1 si ya está).
+  // Añade un producto tocado en el catálogo (o suma 1 si ya está en la comanda).
   agregar(productoId: number): void {
+    if (this.agregandoId() !== null) return;
     this.error.set(null);
+    this.agregandoId.set(productoId);
     this.service.agregarItem(this.comandaId, { producto_id: productoId, cantidad: 1 }).subscribe({
-      next: (c) => this.tras(c),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo agregar el producto.'),
+      next: (c) => {
+        this.tras(c);
+        this.agregandoId.set(null);
+        this.toastService.exito('Producto añadido.');
+      },
+      error: (err) => {
+        this.agregandoId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo agregar el producto.');
+      },
     });
   }
 
+  // + de un ítem ya agregado: solo indica "procesando" en su fila, sin toast (sería repetitivo).
   incrementar(it: ComandaItem): void {
-    this.agregar(it.producto_id);
+    if (this.procesandoItemId() !== null) return;
+    this.error.set(null);
+    this.procesandoItemId.set(it.id);
+    this.service.agregarItem(this.comandaId, { producto_id: it.producto_id, cantidad: 1 }).subscribe({
+      next: (c) => {
+        this.tras(c);
+        this.procesandoItemId.set(null);
+      },
+      error: (err) => {
+        this.procesandoItemId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo agregar el producto.');
+      },
+    });
   }
 
   decrementar(it: ComandaItem): void {
+    if (this.procesandoItemId() !== null) return;
     if (it.cantidad > 1) {
       this.error.set(null);
+      this.procesandoItemId.set(it.id);
       this.service.actualizarCantidadItem(this.comandaId, it.id, it.cantidad - 1).subscribe({
-        next: (c) => this.tras(c),
-        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar la cantidad.'),
+        next: (c) => {
+          this.tras(c);
+          this.procesandoItemId.set(null);
+        },
+        error: (err) => {
+          this.procesandoItemId.set(null);
+          this.error.set(err?.error?.message ?? 'No se pudo cambiar la cantidad.');
+        },
       });
     } else {
       this.quitarItem(it.id);
@@ -449,37 +535,73 @@ export class ComandaPanelComponent implements OnInit {
   }
 
   quitarItem(itemId: number): void {
+    if (this.procesandoItemId() !== null) return;
     this.error.set(null);
+    this.procesandoItemId.set(itemId);
     this.service.eliminarItem(this.comandaId, itemId).subscribe({
-      next: (c) => this.tras(c),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo quitar el producto.'),
+      next: (c) => {
+        this.tras(c);
+        this.procesandoItemId.set(null);
+        this.toastService.exito('Producto eliminado.');
+      },
+      error: (err) => {
+        this.procesandoItemId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo quitar el producto.');
+      },
     });
   }
 
   cambiarEstado(estado: 'en_preparacion' | 'entregada'): void {
+    if (this.accionEnCurso()) return;
     this.error.set(null);
+    this.accionEnCurso.set(estado === 'en_preparacion' ? 'confirmar' : 'entregar');
     this.service.cambiarEstado(this.comandaId, estado as EstadoComanda).subscribe({
-      next: (c) => this.tras(c),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado.'),
+      next: (c) => {
+        this.tras(c);
+        this.accionEnCurso.set(null);
+        this.toastService.exito(estado === 'en_preparacion' ? 'Comanda enviada a cocina.' : 'Comanda marcada como entregada.');
+      },
+      error: (err) => {
+        this.accionEnCurso.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado.');
+      },
     });
   }
 
   solicitarCuenta(): void {
+    if (this.accionEnCurso()) return;
     this.error.set(null);
+    this.accionEnCurso.set('cuenta');
     this.service.solicitarCuenta(this.comandaId).subscribe({
-      next: (c) => this.tras(c),
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo solicitar la cuenta.'),
+      next: (c) => {
+        this.tras(c);
+        this.accionEnCurso.set(null);
+        this.toastService.exito('Cuenta solicitada.');
+      },
+      error: (err) => {
+        this.accionEnCurso.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo solicitar la cuenta.');
+      },
     });
   }
 
   anular(): void {
+    if (this.accionEnCurso()) return;
     this.error.set(null);
+    this.accionEnCurso.set('anular');
     this.service.anular(this.comandaId).subscribe({
       next: () => {
-        this.cambiado.emit();
-        this.cerrar.emit();
+        this.accionEnCurso.set(null);
+        this.toastService.exito('Comanda anulada.');
+        setTimeout(() => {
+          this.cambiado.emit();
+          this.cerrar.emit();
+        }, 900);
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo anular la comanda.'),
+      error: (err) => {
+        this.accionEnCurso.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo anular la comanda.');
+      },
     });
   }
 
@@ -586,8 +708,10 @@ export class ComandaPanelComponent implements OnInit {
       this.formCobro.markAllAsTouched();
       return;
     }
+    if (this.cobrando()) return;
     const raw = this.formCobro.getRawValue();
     this.error.set(null);
+    this.cobrando.set(true);
     this.ventasService
       .crear({
         comanda_id: this.comandaId,
@@ -596,10 +720,17 @@ export class ComandaPanelComponent implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.cambiado.emit();
-          this.cerrar.emit();
+          this.cobrando.set(false);
+          this.toastService.exito('Cobro registrado.');
+          setTimeout(() => {
+            this.cambiado.emit();
+            this.cerrar.emit();
+          }, 900);
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'No se pudo registrar el cobro.'),
+        error: (err) => {
+          this.cobrando.set(false);
+          this.error.set(err?.error?.message ?? 'No se pudo registrar el cobro.');
+        },
       });
   }
 }
