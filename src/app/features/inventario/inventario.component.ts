@@ -12,11 +12,20 @@ import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
 import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { PaginacionComponent } from '../../shared/components/paginacion.component';
 
 @Component({
   selector: 'app-inventario',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ClpPipe, ClpInputDirective, StockInputDirective, SelectComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    ClpPipe,
+    ClpInputDirective,
+    StockInputDirective,
+    SelectComponent,
+    PaginacionComponent,
+  ],
   template: `
     <div class="head">
       <h2>Inventario</h2>
@@ -60,9 +69,23 @@ import { ToastService } from '../../shared/services/toast.service';
         </form>
       </section>
 
-      <!-- Listado de productos -->
+      <!-- Listado de productos (paginado: solo trae la página visible) -->
       <section class="ui-card">
         <h3>Productos</h3>
+        <div class="filtros-tabla">
+          <input
+            class="ui-control buscar-input"
+            type="text"
+            placeholder="Buscar por nombre…"
+            [value]="filtroNombreTabla()"
+            (input)="buscarProductoInput($any($event.target).value)"
+          />
+          <app-select
+            [options]="categoriaFiltroOptions()"
+            [value]="filtroCategoriaTabla()"
+            (valueChange)="cambiarCategoriaFiltro($any($event))"
+          ></app-select>
+        </div>
         <table class="ui-table ui-table--cards">
           <thead>
             <tr>
@@ -72,7 +95,7 @@ import { ToastService } from '../../shared/services/toast.service';
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let p of productos()">
+            <tr *ngFor="let p of productosTabla()">
               <td data-label="Nombre">{{ p.nombre }}</td>
               <td data-label="Categoría">{{ nombreCategoria(p.categoria_id) }}</td>
               <td data-label="Precio" class="mono">{{ p.precio | clp }}</td>
@@ -91,9 +114,17 @@ import { ToastService } from '../../shared/services/toast.service';
                 <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="iniciarEdicion(p)">Editar</button>
               </td>
             </tr>
-            <tr *ngIf="productos().length === 0"><td colspan="9" class="muted ui-cell-full">No hay productos.</td></tr>
+            <tr *ngIf="productosTabla().length === 0">
+              <td colspan="9" class="muted ui-cell-full">{{ cargandoTabla() ? 'Cargando…' : 'No hay productos.' }}</td>
+            </tr>
           </tbody>
         </table>
+        <app-paginacion
+          [page]="pageProductos()"
+          [total]="totalProductos()"
+          [pageSize]="pageSizeProductos"
+          (pageChange)="irAPaginaProductos($event)"
+        ></app-paginacion>
       </section>
 
       <!-- Editar producto (RF_06, RF_18): info y stock mínimo (el stock se ajusta aparte) -->
@@ -212,6 +243,10 @@ import { ToastService } from '../../shared/services/toast.service';
       .inline-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
       .inline-form .ui-control { flex: 1 1 200px; }
 
+      .filtros-tabla { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+      .buscar-input { flex: 1 1 220px; }
+      .filtros-tabla app-select { flex: 0 0 200px; }
+
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip {
         padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
@@ -243,6 +278,16 @@ export class InventarioComponent implements OnInit {
   readonly guardandoEdicion = signal(false);
   readonly ajustandoStock = signal(false);
 
+  // Tabla de productos: paginada por el servidor (solo trae la página visible).
+  readonly pageSizeProductos = 20;
+  readonly productosTabla = signal<Producto[]>([]);
+  readonly pageProductos = signal(1);
+  readonly totalProductos = signal(0);
+  readonly cargandoTabla = signal(false);
+  readonly filtroNombreTabla = signal('');
+  readonly filtroCategoriaTabla = signal<number | null>(null);
+  private buscarProductoTimer?: ReturnType<typeof setTimeout>;
+
   readonly areaOptions: SelectOption[] = [
     { value: 'cocina', label: 'Cocina' },
     { value: 'barra', label: 'Barra' },
@@ -255,6 +300,13 @@ export class InventarioComponent implements OnInit {
   categoriaOptions(): SelectOption[] {
     return [
       { value: null, label: '— sin categoría —' },
+      ...this.categorias().map((c) => ({ value: c.id, label: c.nombre })),
+    ];
+  }
+
+  categoriaFiltroOptions(): SelectOption[] {
+    return [
+      { value: null, label: 'Todas las categorías' },
       ...this.categorias().map((c) => ({ value: c.id, label: c.nombre })),
     ];
   }
@@ -306,7 +358,51 @@ export class InventarioComponent implements OnInit {
   ngOnInit(): void {
     this.cargarCategorias();
     this.cargarProductos();
+    this.cargarProductosTabla();
     if (this.puedeVerAvisos()) this.cargarAvisos();
+  }
+
+  // Búsqueda con debounce: evita disparar una consulta por cada tecla.
+  buscarProductoInput(valor: string): void {
+    this.filtroNombreTabla.set(valor);
+    clearTimeout(this.buscarProductoTimer);
+    this.buscarProductoTimer = setTimeout(() => {
+      this.pageProductos.set(1);
+      this.cargarProductosTabla();
+    }, 300);
+  }
+
+  cambiarCategoriaFiltro(categoriaId: number | null): void {
+    this.filtroCategoriaTabla.set(categoriaId);
+    this.pageProductos.set(1);
+    this.cargarProductosTabla();
+  }
+
+  irAPaginaProductos(pagina: number): void {
+    this.pageProductos.set(pagina);
+    this.cargarProductosTabla();
+  }
+
+  cargarProductosTabla(): void {
+    this.cargandoTabla.set(true);
+    this.service
+      .listarProductosPagina({
+        nombre: this.filtroNombreTabla() || undefined,
+        categoriaId: this.filtroCategoriaTabla(),
+        page: this.pageProductos(),
+        pageSize: this.pageSizeProductos,
+      })
+      .subscribe({
+        next: (r) => {
+          this.productosTabla.set(r.data);
+          this.totalProductos.set(r.total);
+          this.cargandoTabla.set(false);
+        },
+        error: (err) => {
+          this.error.set(err?.error?.message ?? 'No se pudieron cargar los productos.');
+          this.cargandoTabla.set(false);
+        },
+      });
   }
 
   areaLabel(area: AreaProducto): string {
@@ -387,6 +483,7 @@ export class InventarioComponent implements OnInit {
           this.creandoProducto.set(false);
           this.formProducto.reset({ area: 'cocina', disponibilidad: true, stock: 0, stockMinimo: 0 });
           this.cargarProductos();
+          this.cargarProductosTabla();
           if (this.puedeVerAvisos()) this.cargarAvisos();
           this.toast.exito('Producto creado.');
         },
@@ -438,6 +535,7 @@ export class InventarioComponent implements OnInit {
           this.guardandoEdicion.set(false);
           this.editando.set(null);
           this.cargarProductos();
+          this.cargarProductosTabla();
           if (this.puedeVerAvisos()) this.cargarAvisos();
           this.toast.exito('Producto actualizado.');
         },
@@ -464,6 +562,7 @@ export class InventarioComponent implements OnInit {
           this.ajustandoStock.set(false);
           this.formStock.reset();
           this.cargarProductos();
+          this.cargarProductosTabla();
           if (this.puedeVerAvisos()) this.cargarAvisos();
           this.toast.exito('Stock ajustado.');
         },

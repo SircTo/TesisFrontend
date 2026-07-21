@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { Categoria } from '../../core/models/categoria.model';
 import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
+import { Pagina } from '../../shared/models/pagina.model';
 
 export interface NuevoProducto {
   nombre: string;
@@ -47,8 +48,21 @@ export class InventarioService {
   }
 
   // --- Productos ---
+  // Lista completa, para catálogos/selects que filtran en el cliente (sin paginar).
   listarProductos(): Observable<Producto[]> {
     return this.http.get<Producto[]>(`${this.api}/productos`);
+  }
+
+  // Página del servidor (para la tabla de administración): solo trae lo que se ve.
+  listarProductosPagina(
+    opciones: { nombre?: string; categoriaId?: number | null; page?: number; pageSize?: number } = {}
+  ): Observable<Pagina<Producto>> {
+    let params = new HttpParams()
+      .set('page', String(opciones.page ?? 1))
+      .set('pageSize', String(opciones.pageSize ?? 20));
+    if (opciones.nombre) params = params.set('nombre', opciones.nombre);
+    if (opciones.categoriaId) params = params.set('categoria_id', String(opciones.categoriaId));
+    return this.http.get<Pagina<Producto>>(`${this.api}/productos`, { params });
   }
 
   crearProducto(datos: NuevoProducto): Observable<Producto> {
