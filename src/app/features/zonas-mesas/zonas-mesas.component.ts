@@ -39,7 +39,10 @@ import { ToastService } from '../../shared/services/toast.service';
     <div class="canvas">
       <div class="grid">
         <button class="mesa" type="button" [ngClass]="m.estado" *ngFor="let m of mesasFiltradas()" (click)="abrirMesa(m)">
-          <span class="num">{{ m.numero }}</span>
+          <div class="top">
+            <span class="num">{{ m.numero }}</span>
+            <span class="zona-nombre" *ngIf="zonaFiltro() === null">{{ nombreZona(m.zona_id) }}</span>
+          </div>
           <span class="est">{{ m.estado }}</span>
         </button>
       </div>
@@ -148,7 +151,12 @@ import { ToastService } from '../../shared/services/toast.service';
       }
       .mesa:hover { border-color: var(--color-navy); }
       .mesa:focus-visible { outline: 3px solid rgba(29, 53, 87, 0.35); outline-offset: 2px; }
+      .mesa .top { display: flex; flex-direction: column; gap: 3px; }
       .mesa .num { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-ink-2); }
+      .mesa .zona-nombre {
+        font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+        color: var(--color-muted);
+      }
       .mesa .est { font-size: 0.8rem; color: var(--color-muted); text-transform: capitalize; }
       .mesa.libre .num { color: var(--color-muted); }
       .mesa.ocupada { background: var(--color-occupied); border-color: var(--color-navy); }
