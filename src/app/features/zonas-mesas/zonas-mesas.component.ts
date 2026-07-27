@@ -7,6 +7,7 @@ import { ComandasService } from '../comandas/comandas.service';
 import { Zona } from '../../core/models/zona.model';
 import { Mesa } from '../../core/models/mesa.model';
 import { AuthService } from '../../core/services/auth.service';
+import { CajaService } from '../../core/services/caja.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
@@ -240,6 +241,7 @@ export class ZonasMesasComponent implements OnInit {
   private readonly comandas = inject(ComandasService);
   private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
+  readonly caja = inject(CajaService);
 
   readonly zonas = signal<Zona[]>([]);
 
@@ -282,6 +284,10 @@ export class ZonasMesasComponent implements OnInit {
   // Al tocar una mesa: crear comanda (si libre) o abrir la activa (si ocupada).
   abrirMesa(m: Mesa): void {
     if (!this.auth.tieneRol('garzon', 'administrador')) return;
+    if (m.estado === 'libre' && !this.caja.abierta()) {
+      this.error.set('Caja cerrada — ábrela para comenzar a tomar pedidos.');
+      return;
+    }
     this.error.set(null);
     this.panelListo.set(false);
     this.cerrando.set(false);

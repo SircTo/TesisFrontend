@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../core/services/auth.service';
+import { CajaService } from '../core/services/caja.service';
 import { ToastHostComponent } from '../shared/components/toast-host.component';
 
 @Component({
@@ -10,7 +11,7 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent],
   template: `
-    <header class="topbar">
+    <header class="topbar no-imprimir">
       <div class="bar">
         <a class="brand" routerLink="/inicio">
           <span class="brand-logo">
@@ -20,6 +21,9 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         </a>
 
         <div class="session" *ngIf="auth.usuario() as u">
+          <span class="ui-badge caja-badge" [class.ui-badge--muted]="!caja.abierta()">
+            Caja {{ caja.abierta() ? 'abierta' : 'cerrada' }}
+          </span>
           <span class="who">{{ u.nombre }} <em>{{ u.rol }}</em></span>
           <button type="button" class="logout" (click)="cerrarSesion()">Cerrar sesión</button>
         </div>
@@ -29,6 +33,7 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         <a routerLink="/inicio" routerLinkActive="on">Inicio</a>
         <a routerLink="/mesas" routerLinkActive="on">Zonas y mesas</a>
         <a routerLink="/inventario" routerLinkActive="on">Inventario</a>
+        <a routerLink="/caja" routerLinkActive="on">Caja</a>
         <a *ngIf="auth.tieneRol('jefe_cocina', 'administrador')" routerLink="/revision-inventario" routerLinkActive="on">
           Revisión de inventario
         </a>
@@ -38,6 +43,10 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         <a *ngIf="auth.tieneRol('administrador')" routerLink="/tipos-cliente" routerLinkActive="on">Tipos de cliente</a>
       </nav>
     </header>
+
+    <p class="ui-alert banner-caja no-imprimir" *ngIf="!caja.abierta()">
+      Caja cerrada — ábrela para comenzar a tomar pedidos.
+    </p>
 
     <main class="content">
       <router-outlet></router-outlet>
@@ -171,6 +180,19 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         padding: 20px;
       }
 
+      .caja-badge {
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+      }
+      .caja-badge.ui-badge--muted {
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .banner-caja {
+        max-width: 1120px;
+        margin: 10px auto 0;
+      }
+
       @media (max-width: 560px) {
         .brand-name {
           display: none;
@@ -184,9 +206,14 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
     `,
   ],
 })
-export class MainLayoutComponent {
+export class MainLayoutComponent implements OnInit {
   readonly auth = inject(AuthService);
+  readonly caja = inject(CajaService);
   private readonly router = inject(Router);
+
+  ngOnInit(): void {
+    this.caja.refrescar().subscribe();
+  }
 
   cerrarSesion(): void {
     this.auth.logout();
