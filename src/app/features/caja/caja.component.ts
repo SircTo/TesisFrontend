@@ -1,19 +1,20 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { CajaService } from '../../core/services/caja.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
-import { CajaMovimiento, TipoMovimiento, TipoPago } from '../../core/models/caja.model';
+import { Arqueo, CajaMovimiento, TipoMovimiento, TipoPago } from '../../core/models/caja.model';
+import { CierreCajaComponent } from './cierre-caja.component';
 
 @Component({
   selector: 'app-caja',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ClpPipe, ClpInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ClpPipe, ClpInputDirective, CierreCajaComponent],
   template: `
     <div class="head">
       <h2>Caja</h2>
@@ -111,9 +112,12 @@ import { CajaMovimiento, TipoMovimiento, TipoPago } from '../../core/models/caja
         <button class="ui-btn ui-btn--danger" type="button" *ngIf="!mostrandoCierre()" (click)="mostrandoCierre.set(true)">
           Iniciar cierre de caja
         </button>
-        <p class="cierre-pendiente" *ngIf="mostrandoCierre()">
-          El formulario de conteo se agrega en la Task 5 de este plan.
-        </p>
+        <app-cierre-caja
+          *ngIf="mostrandoCierre()"
+          [arqueo]="a"
+          (cancelar)="mostrandoCierre.set(false)"
+          (cerrado)="alCerrarCaja($event)"
+        ></app-cierre-caja>
       </div>
     </ng-container>
   `,
@@ -139,8 +143,6 @@ import { CajaMovimiento, TipoMovimiento, TipoPago } from '../../core/models/caja
       @media (max-width: 560px) { .resumen .grid { grid-template-columns: 1fr; } }
 
       .por-tipo th:first-child, .por-tipo td:first-child { text-align: left; }
-
-      .cierre-pendiente { color: var(--color-muted); font-size: 0.9rem; }
     `,
   ],
 })
@@ -149,6 +151,7 @@ export class CajaComponent implements OnInit {
   readonly caja = inject(CajaService);
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly error = signal<string | null>(null);
   readonly abriendo = signal(false);
@@ -237,5 +240,10 @@ export class CajaComponent implements OnInit {
           this.error.set(err?.error?.message ?? 'No se pudo registrar el movimiento.');
         },
       });
+  }
+
+  alCerrarCaja(arqueoFinal: Arqueo): void {
+    this.mostrandoCierre.set(false);
+    this.router.navigate(['/caja/arqueo', arqueoFinal.numero]);
   }
 }
