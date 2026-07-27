@@ -1,0 +1,63 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import { Pagina } from '../../shared/models/pagina.model';
+import {
+  Arqueo,
+  CajaActual,
+  CajaMovimiento,
+  CajaSesion,
+  ConteoInput,
+  NuevoMovimiento,
+} from '../models/caja.model';
+
+@Injectable({ providedIn: 'root' })
+export class CajaService {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${environment.apiUrl}/caja`;
+
+  private readonly _sesion = signal<CajaSesion | null>(null);
+  private readonly _arqueo = signal<Arqueo | null>(null);
+
+  readonly sesion = this._sesion.asReadonly();
+  readonly arqueo = this._arqueo.asReadonly();
+  readonly abierta = computed(() => this._sesion()?.estado === 'abierta');
+
+  // Trae el estado actual de la caja y actualiza los signals globales
+  // (badge de la barra superior, bloqueo de mesas, resumen en /caja).
+  refrescar(): Observable<CajaActual> {
+    return this.http.get<CajaActual>(`${this.base}/actual`).pipe(
+      tap((r) => {
+        this._sesion.set(r.sesion);
+        this._arqueo.set(r.arqueo ?? null);
+      })
+    );
+  }
+
+  abrir(montoInicial: number): Observable<CajaSesion> {
+    return this.http.post<CajaSesion>(`${this.base}/apertura`, { monto_inicial: montoInicial });
+  }
+
+  cerrar(conteo: ConteoInput[], observaciones?: string): Observable<Arqueo> {
+    return this.http.post<Arqueo>(`${this.base}/cierre`, { conteo, observaciones });
+  }
+
+  registrarMovimiento(datos: NuevoMovimiento): Observable<CajaMovimiento> {
+    return this.http.post<CajaMovimiento>(`${this.base}/movimientos`, datos);
+  }
+
+  listarMovimientos(sesionId: number): Observable<CajaMovimiento[]> {
+    return this.http.get<CajaMovimiento[]>(`${this.base}/${sesionId}/movimientos`);
+  }
+
+  historial(page: number, pageSize: number): Observable<Pagina<CajaSesion>> {
+    const params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
+    return this.http.get<Pagina<CajaSesion>>(this.base, { params });
+  }
+
+  obtenerArqueo(id: number): Observable<Arqueo> {
+    return this.http.get<Arqueo>(`${this.base}/${id}/arqueo`);
+  }
+}
