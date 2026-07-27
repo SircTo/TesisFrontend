@@ -17,7 +17,7 @@ import { Arqueo, PorTipo } from '../../core/models/caja.model';
     <form [formGroup]="form" (ngSubmit)="confirmar()">
       <p class="ayuda">Ingresa lo contado en caja por cada tipo de pago. La diferencia se recalcula al instante.</p>
 
-      <table class="ui-table conteo">
+      <table class="ui-table ui-table--cards conteo">
         <thead><tr><th></th><th>Teórico</th><th>Contado</th><th>Diferencia</th></tr></thead>
         <tbody>
           <tr>
@@ -83,6 +83,9 @@ import { Arqueo, PorTipo } from '../../core/models/caja.model';
       .conteo th:first-child, .conteo td:first-child { text-align: left; }
       .conteo input.ui-control { max-width: 140px; }
       .conteo .total td { border-top: 2px solid var(--color-border); }
+      @media (max-width: 600px) {
+        .conteo input.ui-control { max-width: 130px; text-align: right; }
+      }
       .neg { color: var(--color-danger-strong); }
       .pos { color: var(--color-navy); }
       .acciones { display: flex; gap: 10px; margin-top: 14px; }

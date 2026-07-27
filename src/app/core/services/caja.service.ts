@@ -20,10 +20,14 @@ export class CajaService {
 
   private readonly _sesion = signal<CajaSesion | null>(null);
   private readonly _arqueo = signal<Arqueo | null>(null);
+  private readonly _cargada = signal(false);
 
   readonly sesion = this._sesion.asReadonly();
   readonly arqueo = this._arqueo.asReadonly();
   readonly abierta = computed(() => this._sesion()?.estado === 'abierta');
+  // Indica si el estado de caja ya se cargó al menos una vez con éxito
+  // (evita tratar "aún no se sabe" o "falló la carga" como "cerrada").
+  readonly cargada = this._cargada.asReadonly();
 
   // Trae el estado actual de la caja y actualiza los signals globales
   // (badge de la barra superior, bloqueo de mesas, resumen en /caja).
@@ -32,6 +36,7 @@ export class CajaService {
       tap((r) => {
         this._sesion.set(r.sesion);
         this._arqueo.set(r.arqueo ?? null);
+        this._cargada.set(true);
       })
     );
   }

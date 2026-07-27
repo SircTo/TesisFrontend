@@ -275,6 +275,7 @@ export class ZonasMesasComponent implements OnInit {
   ngOnInit(): void {
     this.cargarZonas();
     this.cargarMesas();
+    this.caja.refrescar().subscribe({ error: () => {} });
   }
 
   seleccionarZona(id: number | null): void {
@@ -284,8 +285,12 @@ export class ZonasMesasComponent implements OnInit {
   // Al tocar una mesa: crear comanda (si libre) o abrir la activa (si ocupada).
   abrirMesa(m: Mesa): void {
     if (!this.auth.tieneRol('garzon', 'administrador')) return;
-    if (m.estado === 'libre' && !this.caja.abierta()) {
-      this.error.set('Caja cerrada — ábrela para comenzar a tomar pedidos.');
+    if (m.estado === 'libre' && this.caja.cargada() && !this.caja.abierta()) {
+      const mensaje = 'Caja cerrada — ábrela para comenzar a tomar pedidos.';
+      this.error.set(mensaje);
+      queueMicrotask(() => {
+        document.querySelector('.ui-alert')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
       return;
     }
     this.error.set(null);

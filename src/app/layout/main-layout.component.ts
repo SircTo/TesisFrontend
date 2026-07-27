@@ -212,7 +212,7 @@ export class MainLayoutComponent implements OnInit {
   private readonly router = inject(Router);
 
   ngOnInit(): void {
-    this.caja.refrescar().subscribe();
+    this.caja.refrescar().subscribe({ error: () => {} });
   }
 
   cerrarSesion(): void {
