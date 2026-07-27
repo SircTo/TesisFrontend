@@ -40,3 +40,9 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Worktrees de desarrollo aislado (sin punto: mantiene consistencia con backend/)
+/worktrees/
+
+# Scratch de desarrollo asistido dentro de un worktree
+/.superpowers/
