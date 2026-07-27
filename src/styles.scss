@@ -77,3 +77,14 @@ samp {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+// -------------------------------------------------------------
+//  Impresión: al imprimir (ej. el arqueo de caja), se oculta todo
+//  el "chrome" de la app (barra superior, menú, banners) y solo
+//  queda visible el contenido marcado para imprimir.
+// -------------------------------------------------------------
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+}

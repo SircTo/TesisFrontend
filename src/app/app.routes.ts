@@ -38,6 +38,11 @@ export const routes: Routes = [
           import('./features/caja/historial-caja.component').then((m) => m.HistorialCajaComponent),
       },
       {
+        path: 'caja/arqueo/:id',
+        loadComponent: () =>
+          import('./features/caja/arqueo-detalle.component').then((m) => m.ArqueoDetalleComponent),
+      },
+      {
         path: 'revision-inventario',
         canActivate: [rolGuard('jefe_cocina', 'administrador')],
         loadComponent: () =>
