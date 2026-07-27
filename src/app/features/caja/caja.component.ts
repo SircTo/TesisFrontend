@@ -1,0 +1,241 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+
+import { CajaService } from '../../core/services/caja.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../shared/services/toast.service';
+import { ClpPipe } from '../../shared/pipes/clp.pipe';
+import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
+import { CajaMovimiento, TipoMovimiento, TipoPago } from '../../core/models/caja.model';
+
+@Component({
+  selector: 'app-caja',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ClpPipe, ClpInputDirective],
+  template: `
+    <div class="head">
+      <h2>Caja</h2>
+      <p class="sub">Apertura, movimientos y cierre de la caja del turno.</p>
+      <a class="ui-btn ui-btn--secondary ui-btn--sm" routerLink="/caja/historial">Ver historial de arqueos</a>
+    </div>
+    <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
+
+    <!-- Sin caja abierta: formulario de apertura -->
+    <div class="ui-card" *ngIf="!caja.abierta()">
+      <h3>Abrir caja</h3>
+      <form [formGroup]="formApertura" (ngSubmit)="abrir()">
+        <label class="ui-field">
+          Monto inicial (efectivo)
+          <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="montoInicial" />
+        </label>
+        <button class="ui-btn ui-btn--primary" type="submit" [disabled]="abriendo()">
+          {{ abriendo() ? 'Abriendo…' : 'Abrir caja' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- Con caja abierta: resumen + movimientos -->
+    <ng-container *ngIf="caja.abierta() && caja.arqueo() as a">
+      <div class="resumen ui-card">
+        <h3>Resumen de la sesión #{{ a.numero }}</h3>
+        <div class="grid">
+          <div class="celda"><span class="etq">Ingresos</span><span class="val mono">{{ a.ingresos.total | clp }}</span></div>
+          <div class="celda"><span class="etq">Egresos</span><span class="val mono">{{ a.egresos.total | clp }}</span></div>
+          <div class="celda"><span class="etq">Teórico en caja</span><span class="val mono"><strong>{{ a.teorico.total | clp }}</strong></span></div>
+        </div>
+        <table class="ui-table ui-table--cards por-tipo">
+          <thead><tr><th></th><th>Efectivo</th><th>Tarjeta</th><th>Transferencia</th></tr></thead>
+          <tbody>
+            <tr><td data-label="">Ingresos</td><td data-label="Efectivo" class="mono">{{ a.ingresos.por_tipo.efectivo | clp }}</td><td data-label="Tarjeta" class="mono">{{ a.ingresos.por_tipo.tarjeta | clp }}</td><td data-label="Transferencia" class="mono">{{ a.ingresos.por_tipo.transferencia | clp }}</td></tr>
+            <tr><td data-label="">Egresos</td><td data-label="Efectivo" class="mono">{{ a.egresos.por_tipo.efectivo | clp }}</td><td data-label="Tarjeta" class="mono">{{ a.egresos.por_tipo.tarjeta | clp }}</td><td data-label="Transferencia" class="mono">{{ a.egresos.por_tipo.transferencia | clp }}</td></tr>
+            <tr><td data-label=""><strong>Teórico</strong></td><td data-label="Efectivo" class="mono"><strong>{{ a.teorico.por_tipo.efectivo | clp }}</strong></td><td data-label="Tarjeta" class="mono"><strong>{{ a.teorico.por_tipo.tarjeta | clp }}</strong></td><td data-label="Transferencia" class="mono"><strong>{{ a.teorico.por_tipo.transferencia | clp }}</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ui-card" *ngIf="auth.tieneRol('administrador', 'jefe_cocina')">
+        <h3>Registrar gasto o retiro</h3>
+        <form [formGroup]="formMovimiento" (ngSubmit)="registrarMovimiento()">
+          <label class="ui-field">
+            Tipo
+            <select class="ui-control" formControlName="tipo">
+              <option value="gasto">Gasto</option>
+              <option value="retiro">Retiro</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            Tipo de pago
+            <select class="ui-control" formControlName="tipoPago">
+              <option value="efectivo">Efectivo</option>
+              <option value="tarjeta">Tarjeta</option>
+              <option value="transferencia">Transferencia</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            Monto
+            <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="monto" />
+          </label>
+          <label class="ui-field">
+            Descripción (opcional)
+            <input class="ui-control" type="text" formControlName="descripcion" />
+          </label>
+          <button class="ui-btn ui-btn--primary" type="submit" [disabled]="registrandoMovimiento()">
+            {{ registrandoMovimiento() ? 'Registrando…' : 'Registrar' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="ui-card">
+        <h3>Movimientos de la sesión</h3>
+        <table class="ui-table ui-table--cards">
+          <thead><tr><th>Tipo</th><th>Tipo de pago</th><th>Monto</th><th>Descripción</th><th>Fecha</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let m of movimientos()">
+              <td data-label="Tipo" class="cap">{{ m.tipo }}</td>
+              <td data-label="Tipo de pago" class="cap">{{ m.tipo_pago }}</td>
+              <td data-label="Monto" class="mono">{{ m.monto | clp }}</td>
+              <td data-label="Descripción">{{ m.descripcion || '—' }}</td>
+              <td data-label="Fecha">{{ m.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+            <tr *ngIf="movimientos().length === 0">
+              <td colspan="5" class="muted ui-cell-full">{{ cargandoMovimientos() ? 'Cargando…' : 'Sin movimientos registrados.' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ui-card">
+        <h3>Cierre de caja</h3>
+        <button class="ui-btn ui-btn--danger" type="button" *ngIf="!mostrandoCierre()" (click)="mostrandoCierre.set(true)">
+          Iniciar cierre de caja
+        </button>
+        <p class="cierre-pendiente" *ngIf="mostrandoCierre()">
+          El formulario de conteo se agrega en la Task 5 de este plan.
+        </p>
+      </div>
+    </ng-container>
+  `,
+  styles: [
+    `
+      .head { margin-bottom: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+      .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
+      h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 12px; }
+
+      .ui-card { margin-bottom: 16px; }
+      .ui-card form { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }
+      .ui-card form .ui-btn { align-self: flex-start; }
+
+      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      .cap { text-transform: capitalize; }
+      .muted { color: var(--color-muted); font-size: 0.9rem; }
+
+      .resumen .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+      .resumen .celda { display: flex; flex-direction: column; gap: 4px; }
+      .resumen .etq { font-size: 0.78rem; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+      .resumen .val { font-size: 1.1rem; }
+      @media (max-width: 560px) { .resumen .grid { grid-template-columns: 1fr; } }
+
+      .por-tipo th:first-child, .por-tipo td:first-child { text-align: left; }
+
+      .cierre-pendiente { color: var(--color-muted); font-size: 0.9rem; }
+    `,
+  ],
+})
+export class CajaComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  readonly caja = inject(CajaService);
+  readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+
+  readonly error = signal<string | null>(null);
+  readonly abriendo = signal(false);
+  readonly registrandoMovimiento = signal(false);
+  readonly movimientos = signal<CajaMovimiento[]>([]);
+  readonly cargandoMovimientos = signal(false);
+  readonly mostrandoCierre = signal(false);
+
+  readonly formApertura = this.fb.nonNullable.group({
+    montoInicial: [null as number | null, [Validators.required, Validators.min(0)]],
+  });
+
+  readonly formMovimiento = this.fb.nonNullable.group({
+    tipo: ['gasto' as TipoMovimiento, [Validators.required]],
+    tipoPago: ['efectivo' as TipoPago, [Validators.required]],
+    monto: [null as number | null, [Validators.required, Validators.min(1)]],
+    descripcion: [''],
+  });
+
+  ngOnInit(): void {
+    this.error.set(null);
+    this.caja.refrescar().subscribe({
+      next: () => this.cargarMovimientosSiCorresponde(),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar el estado de la caja.'),
+    });
+  }
+
+  private cargarMovimientosSiCorresponde(): void {
+    const sesion = this.caja.sesion();
+    if (!sesion) return;
+    this.cargandoMovimientos.set(true);
+    this.caja.listarMovimientos(sesion.id).subscribe({
+      next: (lista) => {
+        this.movimientos.set(lista);
+        this.cargandoMovimientos.set(false);
+      },
+      error: (err) => {
+        this.cargandoMovimientos.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudieron cargar los movimientos.');
+      },
+    });
+  }
+
+  abrir(): void {
+    if (this.formApertura.invalid) {
+      this.formApertura.markAllAsTouched();
+      return;
+    }
+    this.error.set(null);
+    this.abriendo.set(true);
+    const { montoInicial } = this.formApertura.getRawValue();
+    this.caja.abrir(montoInicial as number).subscribe({
+      next: () => {
+        this.abriendo.set(false);
+        this.formApertura.reset();
+        this.toast.exito('Caja abierta.');
+        this.caja.refrescar().subscribe(() => this.cargarMovimientosSiCorresponde());
+      },
+      error: (err) => {
+        this.abriendo.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo abrir la caja.');
+      },
+    });
+  }
+
+  registrarMovimiento(): void {
+    if (this.formMovimiento.invalid) {
+      this.formMovimiento.markAllAsTouched();
+      return;
+    }
+    this.error.set(null);
+    this.registrandoMovimiento.set(true);
+    const { tipo, tipoPago, monto, descripcion } = this.formMovimiento.getRawValue();
+    this.caja
+      .registrarMovimiento({ tipo, tipo_pago: tipoPago, monto: monto as number, descripcion: descripcion || undefined })
+      .subscribe({
+        next: () => {
+          this.registrandoMovimiento.set(false);
+          this.formMovimiento.reset({ tipo: 'gasto', tipoPago: 'efectivo', monto: null, descripcion: '' });
+          this.toast.exito('Movimiento registrado.');
+          this.caja.refrescar().subscribe();
+          this.cargarMovimientosSiCorresponde();
+        },
+        error: (err) => {
+          this.registrandoMovimiento.set(false);
+          this.error.set(err?.error?.message ?? 'No se pudo registrar el movimiento.');
+        },
+      });
+  }
+}

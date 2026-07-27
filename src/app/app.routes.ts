@@ -29,6 +29,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventario/inventario.component').then((m) => m.InventarioComponent),
       },
       {
+        path: 'caja',
+        loadComponent: () => import('./features/caja/caja.component').then((m) => m.CajaComponent),
+      },
+      {
         path: 'revision-inventario',
         canActivate: [rolGuard('jefe_cocina', 'administrador')],
         loadComponent: () =>
