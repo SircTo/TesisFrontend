@@ -19,7 +19,13 @@ import { CierreCajaComponent } from './cierre-caja.component';
     <div class="head">
       <h2>Caja</h2>
       <p class="sub">Apertura, movimientos y cierre de la caja del turno.</p>
-      <a class="ui-btn ui-btn--secondary ui-btn--sm" routerLink="/caja/historial">Ver historial de arqueos</a>
+      <a
+        class="ui-btn ui-btn--secondary ui-btn--sm"
+        *ngIf="auth.tieneRol('administrador', 'jefe_cocina')"
+        routerLink="/caja/historial"
+      >
+        Ver historial de arqueos
+      </a>
     </div>
     <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
@@ -244,6 +250,12 @@ export class CajaComponent implements OnInit {
 
   alCerrarCaja(arqueoFinal: Arqueo): void {
     this.mostrandoCierre.set(false);
-    this.router.navigate(['/caja/arqueo', arqueoFinal.numero]);
+    // El detalle del arqueo (historial) está restringido a administrador/jefe_cocina;
+    // un garzón que cierra la caja no puede navegar a verlo, solo confirmar el cierre.
+    if (this.auth.tieneRol('administrador', 'jefe_cocina')) {
+      this.router.navigate(['/caja/arqueo', arqueoFinal.numero]);
+    } else {
+      this.caja.refrescar().subscribe();
+    }
   }
 }

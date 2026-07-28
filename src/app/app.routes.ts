@@ -34,11 +34,13 @@ export const routes: Routes = [
       },
       {
         path: 'caja/historial',
+        canActivate: [rolGuard('jefe_cocina', 'administrador')],
         loadComponent: () =>
           import('./features/caja/historial-caja.component').then((m) => m.HistorialCajaComponent),
       },
       {
         path: 'caja/arqueo/:id',
+        canActivate: [rolGuard('jefe_cocina', 'administrador')],
         loadComponent: () =>
           import('./features/caja/arqueo-detalle.component').then((m) => m.ArqueoDetalleComponent),
       },
