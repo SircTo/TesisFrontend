@@ -9,6 +9,7 @@ import { Pagina } from '../../shared/models/pagina.model';
 export interface PagoInput {
   tipo_pago: TipoPago;
   monto: number;
+  propina?: number;
 }
 
 export interface NuevaVenta {

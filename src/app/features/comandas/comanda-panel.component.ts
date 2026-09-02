@@ -611,6 +611,7 @@ export class ComandaPanelComponent implements OnInit {
       id: this.fb.control<number>(++this.contadorPago, { nonNullable: true }),
       tipoPago: this.fb.control<TipoPago>('efectivo', [Validators.required]),
       monto: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+      propina: this.fb.control<number>(0, { nonNullable: true }),
     });
   }
 
@@ -665,7 +666,10 @@ export class ComandaPanelComponent implements OnInit {
   }
 
   sumaPagos(): number {
-    return this.pagos.controls.reduce((s, c) => s + (c.get('monto')?.value ?? 0), 0);
+    return this.pagos.controls.reduce(
+      (s, c) => s + (c.get('monto')?.value ?? 0) + (c.get('propina')?.value ?? 0),
+      0,
+    );
   }
 
   private elegirPropinaPct(pct: number): void {
@@ -696,11 +700,21 @@ export class ComandaPanelComponent implements OnInit {
     return Math.round((total * pct) / 100);
   }
 
-  // Con un solo método de pago no hay nada que repartir: se le asigna el total a pagar.
+  // La propina no se reparte entre productos: siempre se le asigna al primer pago.
+  private sincronizarPropina(): void {
+    const propina = this.formCobro.controls.propina.value ?? 0;
+    this.pagos.at(0)?.get('propina')?.setValue(propina);
+    for (let i = 1; i < this.pagos.length; i++) {
+      this.pagos.at(i).get('propina')?.setValue(0);
+    }
+  }
+
+  // Con un solo método de pago no hay nada que repartir: se le asigna el consumo total.
   private sincronizarPagoUnico(): void {
     if (this.pagos.length === 1) {
-      this.pagos.at(0).get('monto')?.setValue(this.montoAPagar());
+      this.pagos.at(0).get('monto')?.setValue(this.sel()?.resumen.total ?? 0);
     }
+    this.sincronizarPropina();
   }
 
   cobrar(): void {
@@ -716,7 +730,11 @@ export class ComandaPanelComponent implements OnInit {
       .crear({
         comanda_id: this.comandaId,
         propina: raw.propina ?? 0,
-        pagos: (raw.pagos as { tipoPago: TipoPago; monto: number }[]).map((p) => ({ tipo_pago: p.tipoPago, monto: p.monto })),
+        pagos: (raw.pagos as { tipoPago: TipoPago; monto: number; propina: number }[]).map((p) => ({
+          tipo_pago: p.tipoPago,
+          monto: p.monto,
+          propina: p.propina ?? 0,
+        })),
       })
       .subscribe({
         next: () => {
