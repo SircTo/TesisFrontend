@@ -46,3 +46,6 @@ Thumbs.db
 
 # Scratch de desarrollo asistido dentro de un worktree
 /.superpowers/
+
+# Serena (herramienta de asistencia; no publicar en GitHub)
+/.serena/
