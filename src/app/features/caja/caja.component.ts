@@ -95,6 +95,16 @@ import { CierreCajaComponent } from './cierre-caja.component';
             Descripción (opcional)
             <input class="ui-control" type="text" formControlName="descripcion" />
           </label>
+          <label class="ui-field" *ngIf="formMovimiento.value.tipo === 'gasto'">
+            Adjuntar boleta (opcional)
+            <input
+              class="ui-control"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              (change)="onArchivoSeleccionado($event)"
+            />
+          </label>
           <button class="ui-btn ui-btn--primary" type="submit" [disabled]="registrandoMovimiento()">
             {{ registrandoMovimiento() ? 'Registrando…' : 'Registrar' }}
           </button>
@@ -104,17 +114,28 @@ import { CierreCajaComponent } from './cierre-caja.component';
       <div class="ui-card">
         <h3>Movimientos de la sesión</h3>
         <table class="ui-table ui-table--cards">
-          <thead><tr><th>Tipo</th><th>Tipo de pago</th><th>Monto</th><th>Descripción</th><th>Fecha</th></tr></thead>
+          <thead><tr><th>Tipo</th><th>Tipo de pago</th><th>Monto</th><th>Descripción</th><th>Boleta</th><th>Fecha</th></tr></thead>
           <tbody>
             <tr *ngFor="let m of movimientos()">
               <td data-label="Tipo" class="cap">{{ m.tipo }}</td>
               <td data-label="Tipo de pago" class="cap">{{ m.tipo_pago }}</td>
               <td data-label="Monto" class="mono">{{ m.monto | clp }}</td>
               <td data-label="Descripción">{{ m.descripcion || '—' }}</td>
+              <td data-label="Boleta">
+                <button
+                  type="button"
+                  class="ui-btn ui-btn--secondary ui-btn--sm"
+                  *ngIf="m.tiene_adjunto"
+                  (click)="verBoleta(m.id)"
+                >
+                  Ver boleta
+                </button>
+                <span *ngIf="!m.tiene_adjunto">—</span>
+              </td>
               <td data-label="Fecha">{{ m.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
             <tr *ngIf="movimientos().length === 0">
-              <td colspan="5" class="muted ui-cell-full">{{ cargandoMovimientos() ? 'Cargando…' : 'Sin movimientos registrados.' }}</td>
+              <td colspan="6" class="muted ui-cell-full">{{ cargandoMovimientos() ? 'Cargando…' : 'Sin movimientos registrados.' }}</td>
             </tr>
           </tbody>
         </table>
@@ -179,6 +200,7 @@ export class CajaComponent implements OnInit {
   readonly movimientos = signal<CajaMovimiento[]>([]);
   readonly cargandoMovimientos = signal(false);
   readonly mostrandoCierre = signal(false);
+  readonly archivoAdjunto = signal<File | null>(null);
 
   readonly formApertura = this.fb.nonNullable.group({
     montoInicial: [null as number | null, [Validators.required, Validators.min(0)]],
@@ -244,6 +266,21 @@ export class CajaComponent implements OnInit {
     });
   }
 
+  onArchivoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.archivoAdjunto.set(input.files?.[0] ?? null);
+  }
+
+  verBoleta(movimientoId: number): void {
+    this.caja.obtenerAdjunto(movimientoId).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      },
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar la boleta.'),
+    });
+  }
+
   registrarMovimiento(): void {
     if (this.formMovimiento.invalid) {
       this.formMovimiento.markAllAsTouched();
@@ -252,12 +289,17 @@ export class CajaComponent implements OnInit {
     this.error.set(null);
     this.registrandoMovimiento.set(true);
     const { tipo, tipoPago, monto, descripcion } = this.formMovimiento.getRawValue();
+    const archivo = tipo === 'gasto' ? this.archivoAdjunto() ?? undefined : undefined;
     this.caja
-      .registrarMovimiento({ tipo, tipo_pago: tipoPago, monto: monto as number, descripcion: descripcion || undefined })
+      .registrarMovimiento(
+        { tipo, tipo_pago: tipoPago, monto: monto as number, descripcion: descripcion || undefined },
+        archivo
+      )
       .subscribe({
         next: () => {
           this.registrandoMovimiento.set(false);
           this.formMovimiento.reset({ tipo: 'gasto', tipoPago: 'efectivo', monto: null, descripcion: '' });
+          this.archivoAdjunto.set(null);
           this.toast.exito('Movimiento registrado.');
           this.caja.refrescar().subscribe();
           this.cargarMovimientosSiCorresponde();
