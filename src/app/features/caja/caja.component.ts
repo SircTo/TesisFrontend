@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -98,6 +98,7 @@ import { CierreCajaComponent } from './cierre-caja.component';
           <label class="ui-field" *ngIf="formMovimiento.value.tipo === 'gasto'">
             Adjuntar boleta (opcional)
             <input
+              #adjuntoInput
               class="ui-control"
               type="file"
               accept="image/*"
@@ -201,6 +202,7 @@ export class CajaComponent implements OnInit {
   readonly cargandoMovimientos = signal(false);
   readonly mostrandoCierre = signal(false);
   readonly archivoAdjunto = signal<File | null>(null);
+  @ViewChild('adjuntoInput') private adjuntoInputRef?: ElementRef<HTMLInputElement>;
 
   readonly formApertura = this.fb.nonNullable.group({
     montoInicial: [null as number | null, [Validators.required, Validators.min(0)]],
@@ -300,6 +302,7 @@ export class CajaComponent implements OnInit {
           this.registrandoMovimiento.set(false);
           this.formMovimiento.reset({ tipo: 'gasto', tipoPago: 'efectivo', monto: null, descripcion: '' });
           this.archivoAdjunto.set(null);
+          if (this.adjuntoInputRef) this.adjuntoInputRef.nativeElement.value = '';
           this.toast.exito('Movimiento registrado.');
           this.caja.refrescar().subscribe();
           this.cargarMovimientosSiCorresponde();
