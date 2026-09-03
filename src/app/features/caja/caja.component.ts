@@ -143,7 +143,7 @@ import { CierreCajaComponent } from './cierre-caja.component';
       </div>
 
       <div class="ui-card">
-        <h3>Cierre de caja</h3>
+        <h3>Cierre caja banco</h3>
         <button class="ui-btn ui-btn--danger" type="button" *ngIf="!mostrandoCierre()" (click)="mostrandoCierre.set(true)">
           Iniciar cierre de caja
         </button>
