@@ -40,9 +40,16 @@ export interface Arqueo {
   observaciones: string | null;
 }
 
+export interface UltimoCierre {
+  numero: number;
+  cierre_at: string;
+  monto_contado_efectivo: number | null;
+}
+
 export interface CajaActual {
   sesion: CajaSesion | null;
   arqueo?: Arqueo;
+  ultimoCierre?: UltimoCierre | null;
 }
 
 export interface CajaMovimiento {

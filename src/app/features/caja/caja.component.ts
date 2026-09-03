@@ -32,6 +32,13 @@ import { CierreCajaComponent } from './cierre-caja.component';
     <!-- Sin caja abierta: formulario de apertura -->
     <div class="ui-card" *ngIf="!caja.abierta()">
       <h3>Abrir caja</h3>
+      <p class="ultimo-cierre" *ngIf="caja.ultimoCierre() as u">
+        La caja anterior (#{{ u.numero }}) se cerró el {{ u.cierre_at | date: 'dd/MM/yyyy HH:mm' }}
+        con {{ u.monto_contado_efectivo | clp }} en efectivo.
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="usarUltimoMonto(u.monto_contado_efectivo)">
+          Usar este monto
+        </button>
+      </p>
       <form [formGroup]="formApertura" (ngSubmit)="abrir()">
         <label class="ui-field">
           Monto inicial (efectivo)
@@ -138,6 +145,13 @@ import { CierreCajaComponent } from './cierre-caja.component';
       .ui-card form { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }
       .ui-card form .ui-btn { align-self: flex-start; }
 
+      .ultimo-cierre {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+        margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm);
+        background: var(--color-canvas); border: 1px solid var(--color-border);
+        font-size: 0.88rem; color: var(--color-muted);
+      }
+
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .cap { text-transform: capitalize; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
@@ -199,6 +213,13 @@ export class CajaComponent implements OnInit {
         this.error.set(err?.error?.message ?? 'No se pudieron cargar los movimientos.');
       },
     });
+  }
+
+  // Precarga el monto inicial con el efectivo contado en el cierre anterior;
+  // el usuario lo puede editar igual antes de confirmar la apertura.
+  usarUltimoMonto(monto: number | null): void {
+    if (monto === null) return;
+    this.formApertura.patchValue({ montoInicial: monto });
   }
 
   abrir(): void {

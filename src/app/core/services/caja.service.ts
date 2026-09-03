@@ -11,6 +11,7 @@ import {
   CajaSesion,
   ConteoInput,
   NuevoMovimiento,
+  UltimoCierre,
 } from '../models/caja.model';
 
 @Injectable({ providedIn: 'root' })
@@ -20,10 +21,14 @@ export class CajaService {
 
   private readonly _sesion = signal<CajaSesion | null>(null);
   private readonly _arqueo = signal<Arqueo | null>(null);
+  private readonly _ultimoCierre = signal<UltimoCierre | null>(null);
   private readonly _cargada = signal(false);
 
   readonly sesion = this._sesion.asReadonly();
   readonly arqueo = this._arqueo.asReadonly();
+  // Último cierre conocido, para mostrarlo al abrir una caja nueva. Solo tiene
+  // sentido mientras no hay caja abierta (se limpia apenas se abre una).
+  readonly ultimoCierre = this._ultimoCierre.asReadonly();
   readonly abierta = computed(() => this._sesion()?.estado === 'abierta');
   // Indica si el estado de caja ya se cargó al menos una vez con éxito
   // (evita tratar "aún no se sabe" o "falló la carga" como "cerrada").
@@ -36,6 +41,7 @@ export class CajaService {
       tap((r) => {
         this._sesion.set(r.sesion);
         this._arqueo.set(r.arqueo ?? null);
+        this._ultimoCierre.set(r.ultimoCierre ?? null);
         this._cargada.set(true);
       })
     );
