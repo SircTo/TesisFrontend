@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -6,7 +6,7 @@ import { CajaService } from '../../core/services/caja.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
-import { Arqueo, PorTipo } from '../../core/models/caja.model';
+import { Arqueo, PorTipo, TipoMovimiento, TipoPago } from '../../core/models/caja.model';
 
 @Component({
   selector: 'app-cierre-caja',
@@ -14,6 +14,64 @@ import { Arqueo, PorTipo } from '../../core/models/caja.model';
   imports: [CommonModule, ReactiveFormsModule, ClpPipe, ClpInputDirective],
   template: `
     <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
+
+    <!-- Último gasto/retiro de último momento, sin salir del flujo de cierre. -->
+    <div class="agregar-gasto">
+      <button
+        type="button"
+        class="ui-btn ui-btn--secondary ui-btn--sm"
+        *ngIf="!mostrandoGasto()"
+        (click)="mostrandoGasto.set(true)"
+      >
+        + Agregar gasto o retiro
+      </button>
+
+      <form class="form-gasto" [formGroup]="formMovimiento" (ngSubmit)="registrarMovimiento()" *ngIf="mostrandoGasto()">
+        <label class="ui-field">
+          Tipo
+          <select class="ui-control" formControlName="tipo" (change)="alCambiarTipoMovimiento()">
+            <option value="gasto">Gasto</option>
+            <option value="retiro">Retiro</option>
+          </select>
+        </label>
+        <label class="ui-field">
+          Tipo de pago
+          <select class="ui-control" formControlName="tipoPago">
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="transferencia">Transferencia</option>
+          </select>
+        </label>
+        <label class="ui-field">
+          Monto
+          <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="monto" />
+        </label>
+        <label class="ui-field">
+          Descripción (opcional)
+          <input class="ui-control" type="text" formControlName="descripcion" />
+        </label>
+        <label class="ui-field" *ngIf="formMovimiento.value.tipo === 'gasto'">
+          Adjuntar boleta (opcional)
+          <input
+            #adjuntoInput
+            class="ui-control"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            (change)="onArchivoSeleccionado($event)"
+          />
+        </label>
+        <div class="acciones">
+          <button class="ui-btn ui-btn--secondary" type="button" (click)="cancelarGasto()" [disabled]="registrandoMovimiento()">
+            Cancelar
+          </button>
+          <button class="ui-btn ui-btn--primary" type="submit" [disabled]="formMovimiento.invalid || registrandoMovimiento()">
+            {{ registrandoMovimiento() ? 'Registrando…' : 'Registrar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
     <form [formGroup]="form" (ngSubmit)="confirmar()">
       <p class="ayuda">Ingresa lo contado en caja por cada tipo de pago. La diferencia se recalcula al instante.</p>
 
@@ -78,6 +136,9 @@ import { Arqueo, PorTipo } from '../../core/models/caja.model';
   `,
   styles: [
     `
+      .agregar-gasto { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px dashed var(--color-border); }
+      .form-gasto { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }
+      .form-gasto .acciones { display: flex; gap: 10px; margin-top: 4px; }
       .ayuda { color: var(--color-muted); font-size: 0.85rem; margin: 0 0 12px; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .conteo th:first-child, .conteo td:first-child { text-align: left; }
@@ -104,11 +165,23 @@ export class CierreCajaComponent {
   readonly error = signal<string | null>(null);
   readonly confirmando = signal(false);
 
+  readonly mostrandoGasto = signal(false);
+  readonly registrandoMovimiento = signal(false);
+  readonly archivoAdjunto = signal<File | null>(null);
+  @ViewChild('adjuntoInput') private adjuntoInputRef?: ElementRef<HTMLInputElement>;
+
   readonly form = this.fb.nonNullable.group({
     efectivo: [null as number | null, [Validators.required, Validators.min(0)]],
     tarjeta: [null as number | null, [Validators.required, Validators.min(0)]],
     transferencia: [null as number | null, [Validators.required, Validators.min(0)]],
     observaciones: [''],
+  });
+
+  readonly formMovimiento = this.fb.nonNullable.group({
+    tipo: ['gasto' as TipoMovimiento, [Validators.required]],
+    tipoPago: ['efectivo' as TipoPago, [Validators.required]],
+    monto: [null as number | null, [Validators.required, Validators.min(1)]],
+    descripcion: [''],
   });
 
   // Diferencia calculada en el navegador (sin llamar al backend), recalculada
@@ -130,6 +203,64 @@ export class CierreCajaComponent {
   totalDiferencia(): number {
     const d = this.diferencia();
     return d.efectivo + d.tarjeta + d.transferencia;
+  }
+
+  onArchivoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0] ?? null;
+    if (archivo && archivo.size > 5 * 1024 * 1024) {
+      this.error.set('La boleta no puede superar los 5MB.');
+      input.value = '';
+      this.archivoAdjunto.set(null);
+      return;
+    }
+    this.archivoAdjunto.set(archivo);
+  }
+
+  alCambiarTipoMovimiento(): void {
+    if (this.formMovimiento.value.tipo !== 'gasto') this.limpiarAdjunto();
+  }
+
+  private limpiarAdjunto(): void {
+    this.archivoAdjunto.set(null);
+    if (this.adjuntoInputRef) this.adjuntoInputRef.nativeElement.value = '';
+  }
+
+  cancelarGasto(): void {
+    this.formMovimiento.reset({ tipo: 'gasto', tipoPago: 'efectivo', monto: null, descripcion: '' });
+    this.limpiarAdjunto();
+    this.mostrandoGasto.set(false);
+  }
+
+  // Registra el gasto/retiro y refresca el arqueo compartido (caja.arqueo()),
+  // que fluye de vuelta a este componente por el @Input arqueo del padre —
+  // así el teórico mostrado en la tabla de conteo queda al día sin salir del cierre.
+  registrarMovimiento(): void {
+    if (this.formMovimiento.invalid) {
+      this.formMovimiento.markAllAsTouched();
+      return;
+    }
+    this.error.set(null);
+    this.registrandoMovimiento.set(true);
+    const { tipo, tipoPago, monto, descripcion } = this.formMovimiento.getRawValue();
+    const archivo = tipo === 'gasto' ? this.archivoAdjunto() ?? undefined : undefined;
+    this.caja
+      .registrarMovimiento(
+        { tipo, tipo_pago: tipoPago, monto: monto as number, descripcion: descripcion || undefined },
+        archivo
+      )
+      .subscribe({
+        next: () => {
+          this.registrandoMovimiento.set(false);
+          this.toast.exito('Movimiento registrado.');
+          this.cancelarGasto();
+          this.caja.refrescar().subscribe();
+        },
+        error: (err) => {
+          this.registrandoMovimiento.set(false);
+          this.error.set(err?.error?.message ?? 'No se pudo registrar el movimiento.');
+        },
+      });
   }
 
   confirmar(): void {
