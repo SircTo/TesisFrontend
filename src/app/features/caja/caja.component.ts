@@ -74,7 +74,7 @@ import { CierreCajaComponent } from './cierre-caja.component';
         <form [formGroup]="formMovimiento" (ngSubmit)="registrarMovimiento()">
           <label class="ui-field">
             Tipo
-            <select class="ui-control" formControlName="tipo">
+            <select class="ui-control" formControlName="tipo" (change)="alCambiarTipoMovimiento()">
               <option value="gasto">Gasto</option>
               <option value="retiro">Retiro</option>
             </select>
@@ -101,7 +101,7 @@ import { CierreCajaComponent } from './cierre-caja.component';
               #adjuntoInput
               class="ui-control"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               capture="environment"
               (change)="onArchivoSeleccionado($event)"
             />
@@ -270,14 +270,33 @@ export class CajaComponent implements OnInit {
 
   onArchivoSeleccionado(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.archivoAdjunto.set(input.files?.[0] ?? null);
+    const archivo = input.files?.[0] ?? null;
+    if (archivo && archivo.size > 5 * 1024 * 1024) {
+      this.error.set('La boleta no puede superar los 5MB.');
+      input.value = '';
+      this.archivoAdjunto.set(null);
+      return;
+    }
+    this.archivoAdjunto.set(archivo);
+  }
+
+  alCambiarTipoMovimiento(): void {
+    if (this.formMovimiento.value.tipo !== 'gasto') this.limpiarAdjunto();
+  }
+
+  private limpiarAdjunto(): void {
+    this.archivoAdjunto.set(null);
+    if (this.adjuntoInputRef) this.adjuntoInputRef.nativeElement.value = '';
   }
 
   verBoleta(movimientoId: number): void {
     this.caja.obtenerAdjunto(movimientoId).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
+        const ventana = window.open(url, '_blank');
+        if (!ventana) {
+          this.error.set('No se pudo abrir la boleta. Habilita las ventanas emergentes para este sitio.');
+        }
       },
       error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar la boleta.'),
     });
@@ -301,8 +320,7 @@ export class CajaComponent implements OnInit {
         next: () => {
           this.registrandoMovimiento.set(false);
           this.formMovimiento.reset({ tipo: 'gasto', tipoPago: 'efectivo', monto: null, descripcion: '' });
-          this.archivoAdjunto.set(null);
-          if (this.adjuntoInputRef) this.adjuntoInputRef.nativeElement.value = '';
+          this.limpiarAdjunto();
           this.toast.exito('Movimiento registrado.');
           this.caja.refrescar().subscribe();
           this.cargarMovimientosSiCorresponde();
