@@ -5,4 +5,5 @@ export interface Mesa {
   numero: number;
   zona_id: number;
   estado: EstadoMesa;
+  activa: boolean;
 }

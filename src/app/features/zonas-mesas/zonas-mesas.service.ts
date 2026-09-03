@@ -43,4 +43,8 @@ export class ZonasMesasService {
   crearMesa(datos: NuevaMesa): Observable<Mesa> {
     return this.http.post<Mesa>(this.baseMesas, datos);
   }
+
+  actualizarMesa(id: number, cambios: Partial<{ numero: number; zona_id: number; activa: boolean }>): Observable<Mesa> {
+    return this.http.put<Mesa>(`${this.baseMesas}/${id}`, cambios);
+  }
 }
