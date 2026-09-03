@@ -38,16 +38,19 @@ import { ToastService } from '../../shared/services/toast.service';
     </div>
 
     <div class="canvas">
-      <div class="grid">
-        <button class="mesa" type="button" [ngClass]="m.estado" *ngFor="let m of mesasFiltradas()" (click)="abrirMesa(m)">
-          <div class="top">
-            <span class="num">{{ m.numero }}</span>
-            <span class="zona-nombre" *ngIf="zonaFiltro() === null">{{ nombreZona(m.zona_id) }}</span>
-          </div>
-          <span class="est">{{ m.estado }}</span>
-        </button>
-      </div>
-      <p class="empty" *ngIf="mesasFiltradas().length === 0">No hay mesas en esta zona.</p>
+      <section class="zona-grupo" *ngFor="let grupo of gruposMesas()">
+        <h3 class="zona-titulo" *ngIf="grupo.zona as z">{{ z.nombre }}</h3>
+        <div class="grid">
+          <button class="mesa" type="button" [ngClass]="m.estado" *ngFor="let m of grupo.mesas" (click)="abrirMesa(m)">
+            <div class="top">
+              <span class="etiqueta">Mesa</span>
+              <span class="num">{{ m.numero }}</span>
+            </div>
+            <span class="est">{{ m.estado }}</span>
+          </button>
+        </div>
+      </section>
+      <p class="empty" *ngIf="gruposMesas().length === 0">No hay mesas en esta zona.</p>
     </div>
 
     <div class="legend">
@@ -126,6 +129,29 @@ import { ToastService } from '../../shared/services/toast.service';
           </tbody>
         </table>
       </div>
+
+      <div class="ui-card">
+        <h4>Mesas</h4>
+        <table class="ui-table">
+          <thead><tr><th>Número</th><th>Zona</th><th>Ocupación</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let m of mesas()">
+              <td>{{ m.numero }}</td>
+              <td>{{ nombreZona(m.zona_id) }}</td>
+              <td><span class="ui-badge" [class.ui-badge--muted]="m.estado !== 'libre'">{{ m.estado }}</span></td>
+              <td><span class="ui-badge" [class.ui-badge--muted]="!m.activa">{{ m.activa ? 'activa' : 'inactiva' }}</span></td>
+              <td>
+                <app-estado-toggle
+                  [activo]="m.activa"
+                  [disabled]="alternandoMesaId() === m.id"
+                  (toggle)="alternarEstadoMesa(m)"
+                ></app-estado-toggle>
+              </td>
+            </tr>
+            <tr *ngIf="mesas().length === 0"><td colspan="5">No hay mesas.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   `,
   styles: [
@@ -143,6 +169,12 @@ import { ToastService } from '../../shared/services/toast.service';
         border: 1px solid var(--color-border); border-radius: var(--radius-md);
         padding: 20px; overflow: hidden;
       }
+      .zona-grupo { margin-bottom: 20px; }
+      .zona-grupo:last-child { margin-bottom: 0; }
+      .zona-titulo {
+        font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+        color: var(--color-muted); margin: 0 0 10px;
+      }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px; }
       .mesa {
         aspect-ratio: 1 / 1; min-height: 116px; border-radius: var(--radius-sm);
@@ -153,11 +185,11 @@ import { ToastService } from '../../shared/services/toast.service';
       .mesa:hover { border-color: var(--color-navy); }
       .mesa:focus-visible { outline: 3px solid rgba(29, 53, 87, 0.35); outline-offset: 2px; }
       .mesa .top { display: flex; flex-direction: column; gap: 3px; }
-      .mesa .num { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-ink-2); }
-      .mesa .zona-nombre {
+      .mesa .etiqueta {
         font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
         color: var(--color-muted);
       }
+      .mesa .num { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-ink-2); }
       .mesa .est { font-size: 0.8rem; color: var(--color-muted); text-transform: capitalize; }
       .mesa.libre .num { color: var(--color-muted); }
       .mesa.ocupada { background: var(--color-occupied); border-color: var(--color-navy); }
@@ -261,6 +293,7 @@ export class ZonasMesasComponent implements OnInit {
   readonly creandoZona = signal(false);
   readonly creandoMesa = signal(false);
   readonly alternandoZonaId = signal<number | null>(null);
+  readonly alternandoMesaId = signal<number | null>(null);
 
   readonly formZona = this.fb.nonNullable.group({
     nombre: ['', [Validators.required]],
@@ -351,9 +384,19 @@ export class ZonasMesasComponent implements OnInit {
     this.cargarMesas();
   }
 
-  mesasFiltradas(): Mesa[] {
-    const f = this.zonaFiltro();
-    return f === null ? this.mesas() : this.mesas().filter((m) => m.zona_id === f);
+  // Mesas activas para el plano operativo, agrupadas por zona (con el nombre
+  // del salón como encabezado) cuando el filtro está en "Todas"; una sola
+  // mesa activa; una sola grupo sin encabezado cuando se filtra por zona.
+  gruposMesas(): { zona: Zona | null; mesas: Mesa[] }[] {
+    const activas = this.mesas().filter((m) => m.activa);
+    const filtro = this.zonaFiltro();
+    if (filtro !== null) {
+      const mesas = activas.filter((m) => m.zona_id === filtro);
+      return mesas.length > 0 ? [{ zona: null, mesas }] : [];
+    }
+    return this.zonas()
+      .map((z) => ({ zona: z, mesas: activas.filter((m) => m.zona_id === z.id) }))
+      .filter((grupo) => grupo.mesas.length > 0);
   }
 
   nombreZona(id: number): string {
@@ -409,6 +452,24 @@ export class ZonasMesasComponent implements OnInit {
       error: (err) => {
         this.alternandoZonaId.set(null);
         this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado de la zona.');
+      },
+    });
+  }
+
+  alternarEstadoMesa(m: Mesa): void {
+    if (this.alternandoMesaId() !== null) return;
+    const activa = !m.activa;
+    this.error.set(null);
+    this.alternandoMesaId.set(m.id);
+    this.service.actualizarMesa(m.id, { activa }).subscribe({
+      next: () => {
+        this.alternandoMesaId.set(null);
+        this.cargarMesas();
+        this.toast.exito(activa ? 'Mesa activada.' : 'Mesa desactivada.');
+      },
+      error: (err) => {
+        this.alternandoMesaId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo cambiar el estado de la mesa.');
       },
     });
   }
