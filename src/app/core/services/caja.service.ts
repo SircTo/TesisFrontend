@@ -55,8 +55,20 @@ export class CajaService {
     return this.http.post<Arqueo>(`${this.base}/cierre`, { conteo, observaciones });
   }
 
-  registrarMovimiento(datos: NuevoMovimiento): Observable<CajaMovimiento> {
-    return this.http.post<CajaMovimiento>(`${this.base}/movimientos`, datos);
+  registrarMovimiento(datos: NuevoMovimiento, archivo?: File): Observable<CajaMovimiento> {
+    const form = new FormData();
+    form.append('tipo', datos.tipo);
+    if (datos.tipo_pago) form.append('tipo_pago', datos.tipo_pago);
+    form.append('monto', String(datos.monto));
+    if (datos.descripcion) form.append('descripcion', datos.descripcion);
+    if (archivo) form.append('adjunto', archivo);
+    return this.http.post<CajaMovimiento>(`${this.base}/movimientos`, form);
+  }
+
+  // Devuelve la imagen como Blob; el interceptor de auth ya adjunta el token
+  // porque la URL empieza con environment.apiUrl.
+  obtenerAdjunto(movimientoId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/movimientos/${movimientoId}/adjunto`, { responseType: 'blob' });
   }
 
   listarMovimientos(sesionId: number): Observable<CajaMovimiento[]> {

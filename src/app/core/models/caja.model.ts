@@ -61,6 +61,7 @@ export interface CajaMovimiento {
   descripcion: string | null;
   usuario_id: number;
   created_at: string;
+  tiene_adjunto: boolean;
 }
 
 export interface ConteoInput {
