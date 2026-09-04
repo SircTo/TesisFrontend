@@ -32,7 +32,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
         <div class="revision-scroll">
           <table class="ui-table ui-table--cards">
             <thead>
-              <tr><th>Producto</th><th>Stock sistema</th><th>Stock real</th><th>Diferencia</th></tr>
+              <tr><th>Producto</th><th>Stock sistema</th><th>Stock real</th><th>Diferencia</th><th>Observación</th></tr>
             </thead>
             <tbody formArrayName="items">
               <tr
@@ -52,8 +52,16 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
                 >
                   {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) }}
                 </td>
+                <td data-label="Observación">
+                  <input
+                    class="ui-control input-obs"
+                    type="text"
+                    placeholder="¿Por qué hay diferencia?"
+                    formControlName="observacion"
+                  />
+                </td>
               </tr>
-              <tr *ngIf="items.length === 0"><td colspan="4" class="muted ui-cell-full">No hay productos.</td></tr>
+              <tr *ngIf="items.length === 0"><td colspan="5" class="muted ui-cell-full">No hay productos.</td></tr>
             </tbody>
           </table>
         </div>
@@ -78,6 +86,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
       }
 
       .input-num { max-width: 120px; }
+      .input-obs { min-width: 180px; }
       .acciones { margin-top: 14px; }
 
       .buscar-input { margin-bottom: 14px; }
@@ -143,6 +152,7 @@ export class RevisionInventarioComponent implements OnInit {
               nombre: [p.nombre],
               stockSistema: [p.stock],
               stockReal: [p.stock, [Validators.required, Validators.min(0)]],
+              observacion: [''],
             })
           );
         }
@@ -159,7 +169,7 @@ export class RevisionInventarioComponent implements OnInit {
     const cambios = this.items.controls
       .map((c) => c.value)
       .filter((v) => v.stockReal !== v.stockSistema)
-      .map((v) => ({ producto_id: v.productoId, stock_real: v.stockReal }));
+      .map((v) => ({ producto_id: v.productoId, stock_real: v.stockReal, observacion: v.observacion || undefined }));
 
     if (cambios.length === 0) {
       this.mensaje.set('No hay diferencias que corregir.');
