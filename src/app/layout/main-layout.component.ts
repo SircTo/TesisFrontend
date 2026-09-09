@@ -33,6 +33,7 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         <a routerLink="/inicio" routerLinkActive="on">Inicio</a>
         <a routerLink="/mesas" routerLinkActive="on">Zonas y mesas</a>
         <a routerLink="/inventario" routerLinkActive="on">Inventario</a>
+        <a routerLink="/materias-primas" routerLinkActive="on">Materias primas</a>
         <a routerLink="/caja" routerLinkActive="on">Caja</a>
         <a *ngIf="auth.tieneRol('jefe_cocina', 'administrador')" routerLink="/revision-inventario" routerLinkActive="on">
           Revisión de inventario
