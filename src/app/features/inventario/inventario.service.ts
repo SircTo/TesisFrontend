@@ -7,6 +7,9 @@ import { Categoria } from '../../core/models/categoria.model';
 import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
 import { MovimientoStock } from '../../core/models/movimiento-stock.model';
+import { MateriaPrima } from '../../core/models/materia-prima.model';
+import { MovimientoMateriaPrima } from '../../core/models/movimiento-materia-prima.model';
+import { AvisoStockMateriaPrima } from '../../core/models/aviso-stock-materia-prima.model';
 import { Pagina } from '../../shared/models/pagina.model';
 
 export interface NuevoProducto {
@@ -32,6 +35,25 @@ export type CambiosProducto = Partial<{
   disponibilidad: boolean;
   area: AreaProducto;
   estado: EstadoProducto;
+}>;
+
+export interface NuevaMateriaPrima {
+  nombre: string;
+  unidad_medida: string;
+  stock?: number;
+  stock_minimo?: number;
+}
+
+export interface AjusteStockMateriaPrima {
+  cantidad: number;
+  motivo?: string;
+}
+
+export type CambiosMateriaPrima = Partial<{
+  nombre: string;
+  unidad_medida: string;
+  stock_minimo: number;
+  estado: 'activo' | 'inactivo';
 }>;
 
 @Injectable({ providedIn: 'root' })
@@ -100,5 +122,54 @@ export class InventarioService {
     let params = new HttpParams();
     if (estado) params = params.set('estado', estado);
     return this.http.get<AvisoStock[]>(`${this.api}/avisos-stock`, { params });
+  }
+
+  // --- Materias primas ---
+  listarMateriasPrimas(): Observable<MateriaPrima[]> {
+    return this.http.get<MateriaPrima[]>(`${this.api}/materias-primas`);
+  }
+
+  listarMateriasPrimasPagina(
+    opciones: { nombre?: string; page?: number; pageSize?: number } = {}
+  ): Observable<Pagina<MateriaPrima>> {
+    let params = new HttpParams()
+      .set('page', String(opciones.page ?? 1))
+      .set('pageSize', String(opciones.pageSize ?? 20));
+    if (opciones.nombre) params = params.set('nombre', opciones.nombre);
+    return this.http.get<Pagina<MateriaPrima>>(`${this.api}/materias-primas`, { params });
+  }
+
+  crearMateriaPrima(datos: NuevaMateriaPrima): Observable<MateriaPrima> {
+    return this.http.post<MateriaPrima>(`${this.api}/materias-primas`, datos);
+  }
+
+  actualizarMateriaPrima(id: number, cambios: CambiosMateriaPrima): Observable<MateriaPrima> {
+    return this.http.put<MateriaPrima>(`${this.api}/materias-primas/${id}`, cambios);
+  }
+
+  ajustarStockMateriaPrima(id: number, datos: AjusteStockMateriaPrima): Observable<MateriaPrima> {
+    return this.http.post<MateriaPrima>(`${this.api}/materias-primas/${id}/stock`, datos);
+  }
+
+  revisarInventarioMateriasPrimas(
+    items: { materia_prima_id: number; stock_real: number; observacion?: string }[]
+  ): Observable<{ corregidos: number }> {
+    return this.http.post<{ corregidos: number }>(`${this.api}/materias-primas/revision`, { items });
+  }
+
+  historialStockMateriaPrima(
+    materiaPrimaId: number,
+    opciones: { page?: number; pageSize?: number } = {}
+  ): Observable<Pagina<MovimientoMateriaPrima>> {
+    const params = new HttpParams()
+      .set('page', String(opciones.page ?? 1))
+      .set('pageSize', String(opciones.pageSize ?? 20));
+    return this.http.get<Pagina<MovimientoMateriaPrima>>(`${this.api}/materias-primas/${materiaPrimaId}/movimientos`, { params });
+  }
+
+  listarAvisosMateriaPrima(estado?: 'pendiente' | 'resuelto'): Observable<AvisoStockMateriaPrima[]> {
+    let params = new HttpParams();
+    if (estado) params = params.set('estado', estado);
+    return this.http.get<AvisoStockMateriaPrima[]>(`${this.api}/avisos-stock-materia-prima`, { params });
   }
 }
