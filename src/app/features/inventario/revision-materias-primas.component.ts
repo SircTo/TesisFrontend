@@ -49,7 +49,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
                   class="mono"
                   [ngClass]="{ pos: diferencia(it) > 0, neg: diferencia(it) < 0 }"
                 >
-                  {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) }}
+                  {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) | number: '1.0-3' }}
                 </td>
                 <td data-label="Observación">
                   <input
@@ -117,7 +117,7 @@ export class RevisionMateriasPrimasComponent implements OnInit {
   diferencia(ctrl: AbstractControl): number {
     const v = ctrl.value;
     const real = v.stockReal ?? v.stockSistema;
-    return real - v.stockSistema;
+    return Math.round((real - v.stockSistema) * 1000) / 1000;
   }
 
   // Solo oculta filas que no calzan con la búsqueda (no las quita del FormArray),

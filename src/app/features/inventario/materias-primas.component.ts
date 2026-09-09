@@ -75,8 +75,8 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
             <tr *ngFor="let m of tabla()">
               <td data-label="Nombre">{{ m.nombre }}</td>
               <td data-label="Unidad">{{ m.unidad_medida }}</td>
-              <td data-label="Stock" class="mono" [class.bajo]="m.stock <= m.stock_minimo">{{ m.stock }}</td>
-              <td data-label="Mínimo" class="mono">{{ m.stock_minimo }}</td>
+              <td data-label="Stock" class="mono" [class.bajo]="m.stock <= m.stock_minimo">{{ m.stock | number: '1.0-3' }}</td>
+              <td data-label="Mínimo" class="mono">{{ m.stock_minimo | number: '1.0-3' }}</td>
               <td data-label="Estado">
                 <span class="ui-badge" [ngClass]="m.estado === 'activo' ? '' : 'ui-badge--muted'">{{ m.estado }}</span>
               </td>
@@ -159,7 +159,7 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
           <tbody>
             <tr *ngFor="let a of avisos()">
               <td data-label="Materia prima">{{ nombreMateriaPrima(a.materia_prima_id) }}</td>
-              <td data-label="Stock al generar" class="mono">{{ a.stock_al_generar }}</td>
+              <td data-label="Stock al generar" class="mono">{{ a.stock_al_generar | number: '1.0-3' }} {{ unidadMateriaPrima(a.materia_prima_id) }}</td>
               <td data-label="Fecha">{{ a.created_at | date: 'dd/MM/yyyy' }}</td>
             </tr>
             <tr *ngIf="avisos().length === 0"><td colspan="3" class="muted ui-cell-full">Sin avisos pendientes.</td></tr>
@@ -172,6 +172,7 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
       *ngIf="historialAbierto() as h"
       [materiaPrimaId]="h.id"
       [nombreMateriaPrima]="h.nombre"
+      [unidadMedida]="h.unidadMedida"
       (cerrar)="cerrarHistorial()"
     ></app-historial-stock-materia-prima>
   `,
@@ -243,7 +244,7 @@ export class MateriasPrimasComponent implements OnInit {
     motivo: [''],
   });
 
-  readonly historialAbierto = signal<{ id: number; nombre: string } | null>(null);
+  readonly historialAbierto = signal<{ id: number; nombre: string; unidadMedida: string } | null>(null);
 
   readonly editando = signal<MateriaPrima | null>(null);
   readonly formEditar = this.fb.nonNullable.group({
@@ -300,6 +301,10 @@ export class MateriasPrimasComponent implements OnInit {
 
   nombreMateriaPrima(id: number): string {
     return this.materiasPrimas().find((m) => m.id === id)?.nombre ?? `#${id}`;
+  }
+
+  unidadMateriaPrima(id: number): string {
+    return this.materiasPrimas().find((m) => m.id === id)?.unidad_medida ?? '';
   }
 
   cargarMateriasPrimas(): void {
@@ -362,7 +367,7 @@ export class MateriasPrimasComponent implements OnInit {
   }
 
   verHistorial(m: MateriaPrima): void {
-    this.historialAbierto.set({ id: m.id, nombre: m.nombre });
+    this.historialAbierto.set({ id: m.id, nombre: m.nombre, unidadMedida: m.unidad_medida });
   }
 
   cerrarHistorial(): void {

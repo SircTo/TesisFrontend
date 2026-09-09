@@ -150,6 +150,7 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         margin: 0 auto;
         padding: 0 12px;
         display: flex;
+        flex-wrap: wrap;
         gap: 2px;
         overflow-x: auto;
         scrollbar-width: none;

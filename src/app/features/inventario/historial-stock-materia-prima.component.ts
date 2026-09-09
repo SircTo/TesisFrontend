@@ -32,7 +32,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
               <td data-label="Fecha">{{ m.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td data-label="Tipo">{{ tipoLabel(m.tipo) }}</td>
               <td data-label="Cantidad" class="mono" [class.pos]="m.cantidad > 0" [class.neg]="m.cantidad < 0">
-                {{ m.cantidad > 0 ? '+' : '' }}{{ m.cantidad }}
+                {{ m.cantidad > 0 ? '+' : '' }}{{ m.cantidad }} {{ unidadMedida }}
               </td>
               <td data-label="Usuario">{{ m.usuario ?? '—' }}</td>
               <td data-label="Motivo">{{ m.motivo ?? '—' }}</td>
@@ -79,6 +79,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
 export class HistorialStockMateriaPrimaComponent implements OnInit {
   @Input({ required: true }) materiaPrimaId!: number;
   @Input() nombreMateriaPrima = '';
+  @Input() unidadMedida = '';
   @Output() cerrar = new EventEmitter<void>();
 
   private readonly service = inject(InventarioService);
