@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InventarioService } from './inventario.service';
 import { MateriaPrima, EstadoMateriaPrima } from '../../core/models/materia-prima.model';
 import { AvisoStockMateriaPrima } from '../../core/models/aviso-stock-materia-prima.model';
+import { ConfiguracionMateriaPrima } from '../../core/models/configuracion-materia-prima.model';
 import { AuthService } from '../../core/services/auth.service';
 import { StockInputDirective } from '../../shared/directives/stock-input.directive';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
@@ -32,6 +33,21 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
     <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
     <div class="stack">
+      <!-- Interruptor global de descuento automático (Fase 2) -->
+      <section class="ui-card config">
+        <h3>Descuento automático de materia prima</h3>
+        <label class="ui-check">
+          <input
+            type="checkbox"
+            [checked]="configuracion().descuenta_automatico"
+            [disabled]="!puedeConfigurar() || guardandoConfiguracion()"
+            (change)="cambiarDescuentoAutomatico($any($event.target).checked)"
+          />
+          Descontar materia prima automáticamente al confirmar comandas
+        </label>
+        <small class="hint" *ngIf="!puedeConfigurar()">Solo el administrador puede cambiar este ajuste.</small>
+      </section>
+
       <!-- Nueva materia prima -->
       <section class="ui-card" *ngIf="puedeGestionar()">
         <h3>Nueva materia prima</h3>
@@ -192,6 +208,8 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
       .buscar-input { margin-bottom: 14px; }
 
       .editar { border-color: var(--color-navy); }
+      .config .ui-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+      .config .hint { display: block; margin-top: 6px; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .bajo { color: var(--color-danger-strong); font-weight: 700; }
@@ -208,6 +226,8 @@ export class MateriasPrimasComponent implements OnInit {
 
   readonly materiasPrimas = signal<MateriaPrima[]>([]);
   readonly avisos = signal<AvisoStockMateriaPrima[]>([]);
+  readonly configuracion = signal<ConfiguracionMateriaPrima>({ descuenta_automatico: false });
+  readonly guardandoConfiguracion = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly creando = signal(false);
@@ -262,9 +282,14 @@ export class MateriasPrimasComponent implements OnInit {
     return this.auth.tieneRol('administrador', 'jefe_cocina');
   }
 
+  puedeConfigurar(): boolean {
+    return this.auth.tieneRol('administrador');
+  }
+
   ngOnInit(): void {
     this.cargarMateriasPrimas();
     this.cargarTabla();
+    this.cargarConfiguracion();
     if (this.puedeVerAvisos()) this.cargarAvisos();
   }
 
@@ -318,6 +343,28 @@ export class MateriasPrimasComponent implements OnInit {
     this.service.listarAvisosMateriaPrima('pendiente').subscribe({
       next: (lista) => this.avisos.set(lista),
       error: (err) => this.error.set(err?.error?.message ?? 'No se pudieron cargar los avisos.'),
+    });
+  }
+
+  cargarConfiguracion(): void {
+    this.service.obtenerConfiguracionMateriaPrima().subscribe({
+      next: (c) => this.configuracion.set(c),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar la configuración.'),
+    });
+  }
+
+  cambiarDescuentoAutomatico(valor: boolean): void {
+    this.guardandoConfiguracion.set(true);
+    this.service.actualizarConfiguracionMateriaPrima(valor).subscribe({
+      next: (c) => {
+        this.configuracion.set(c);
+        this.guardandoConfiguracion.set(false);
+        this.toast.exito(c.descuenta_automatico ? 'Descuento automático activado.' : 'Descuento automático desactivado.');
+      },
+      error: (err) => {
+        this.guardandoConfiguracion.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo actualizar la configuración.');
+      },
     });
   }
 
