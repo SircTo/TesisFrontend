@@ -7,6 +7,8 @@ import { CajaService } from '../core/services/caja.service';
 import { ToastHostComponent } from '../shared/components/toast-host.component';
 import { InventarioService } from '../features/inventario/inventario.service';
 
+
+
 @Component({
   selector: 'app-main-layout',
   standalone: true,
@@ -60,6 +62,14 @@ import { InventarioService } from '../features/inventario/inventario.service';
     <p class="ui-alert banner-stock no-imprimir" *ngIf="avisosMateriaPrima() > 0 && !avisoMateriaPrimaCerrado()">
       <span>⚠ {{ avisosMateriaPrima() }} materia(s) prima(s) con stock bajo — <a routerLink="/materias-primas">revisar en Materias primas</a></span>
       <button type="button" class="cerrar-alerta" (click)="avisoMateriaPrimaCerrado.set(true)" aria-label="Cerrar aviso">×</button>
+    </p>
+    <p class="ui-alert banner-stock no-imprimir" *ngIf="productosPorVencer() > 0 && !avisoProductosVencerCerrado()">
+      <span>⏰ {{ productosPorVencer() }} producto(s) por vencer/vencido(s) — <a routerLink="/inventario">revisar en Inventario</a></span>
+      <button type="button" class="cerrar-alerta" (click)="avisoProductosVencerCerrado.set(true)" aria-label="Cerrar aviso">×</button>
+    </p>
+    <p class="ui-alert banner-stock no-imprimir" *ngIf="materiasPrimasPorVencer() > 0 && !avisoMateriaPrimaVencerCerrado()">
+      <span>⏰ {{ materiasPrimasPorVencer() }} materia(s) prima(s) por vencer/vencida(s) — <a routerLink="/materias-primas">revisar en Materias primas</a></span>
+      <button type="button" class="cerrar-alerta" (click)="avisoMateriaPrimaVencerCerrado.set(true)" aria-label="Cerrar aviso">×</button>
     </p>
 
     <main class="content">
@@ -256,6 +266,11 @@ export class MainLayoutComponent implements OnInit {
   readonly avisoProductosCerrado = signal(false);
   readonly avisoMateriaPrimaCerrado = signal(false);
 
+  readonly productosPorVencer = signal(0);
+  readonly materiasPrimasPorVencer = signal(0);
+  readonly avisoProductosVencerCerrado = signal(false);
+  readonly avisoMateriaPrimaVencerCerrado = signal(false);
+
   ngOnInit(): void {
     this.caja.refrescar().subscribe({ error: () => {} });
 
@@ -266,6 +281,14 @@ export class MainLayoutComponent implements OnInit {
       });
       this.inventario.listarAvisosMateriaPrima('pendiente').subscribe({
         next: (lista) => this.avisosMateriaPrima.set(lista.length),
+        error: () => {},
+      });
+      this.inventario.listarProductosPorVencer().subscribe({
+        next: (lista) => this.productosPorVencer.set(lista.length),
+        error: () => {},
+      });
+      this.inventario.listarMateriasPrimasPorVencer().subscribe({
+        next: (lista) => this.materiasPrimasPorVencer.set(lista.length),
         error: () => {},
       });
     }
