@@ -594,7 +594,11 @@ export class InventarioComponent implements OnInit {
           );
         }
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar la receta.'),
+      error: (err) => {
+        if (this.editando()?.id !== idEnEdicion) return; // llegó tarde: ya se está editando otro producto
+        this.itemsReceta.clear();
+        this.error.set(err?.error?.message ?? 'No se pudo cargar la receta.');
+      },
     });
   }
 
@@ -662,22 +666,24 @@ export class InventarioComponent implements OnInit {
       this.formReceta.markAllAsTouched();
       return;
     }
+    const idGuardado = e.id;
     const items = this.itemsReceta.controls.map((c) => ({
       materia_prima_id: c.value.materiaPrimaId as number,
       cantidad: c.value.cantidad as number,
     }));
     this.error.set(null);
     this.guardandoReceta.set(true);
-    this.service.guardarReceta(e.id, items).subscribe({
+    this.service.guardarReceta(idGuardado, items).subscribe({
       next: (lineas) => {
+        this.guardandoReceta.set(false);
+        this.toast.exito('Receta guardada.');
+        if (this.editando()?.id !== idGuardado) return; // se cambió de producto mientras guardaba: no tocar su formulario
         this.itemsReceta.clear();
         for (const l of lineas) {
           this.itemsReceta.push(
             this.fb.group({ materiaPrimaId: [l.materia_prima_id], cantidad: [l.cantidad, [Validators.required, Validators.min(0.001)]] })
           );
         }
-        this.guardandoReceta.set(false);
-        this.toast.exito('Receta guardada.');
       },
       error: (err) => {
         this.guardandoReceta.set(false);
