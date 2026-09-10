@@ -37,9 +37,17 @@ export interface IngresoPorTipoPago {
   monto: number;
 }
 
+export interface IngresoPorUsuario {
+  usuario_id: number;
+  usuario: string;
+  cantidad_ventas: number;
+  propinas: number;
+}
+
 export interface IngresosReporte {
   resumen: ResumenIngresos;
   por_tipo_pago: IngresoPorTipoPago[];
+  por_usuario: IngresoPorUsuario[];
 }
 
 export interface StockItem {

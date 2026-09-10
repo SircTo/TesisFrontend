@@ -130,6 +130,19 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
             <tr *ngIf="ing.por_tipo_pago.length === 0"><td colspan="2" class="muted ui-cell-full">Sin pagos.</td></tr>
           </tbody>
         </table>
+
+        <h3 class="subtitulo" *ngIf="ingresos()">Propinas por garzón</h3>
+        <table class="ui-table ui-table--cards" *ngIf="ingresos() as ing">
+          <thead><tr><th>Usuario</th><th>Ventas</th><th>Propinas</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let u of ing.por_usuario">
+              <td data-label="Usuario">{{ u.usuario }}</td>
+              <td data-label="Ventas" class="mono">{{ u.cantidad_ventas }}</td>
+              <td data-label="Propinas" class="mono">{{ u.propinas | clp }}</td>
+            </tr>
+            <tr *ngIf="ing.por_usuario.length === 0"><td colspan="3" class="muted ui-cell-full">Sin propinas.</td></tr>
+          </tbody>
+        </table>
         <p class="muted" *ngIf="!ingresos()">{{ vacio() }}</p>
       </div>
 
@@ -202,6 +215,8 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
       .tile { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 12px 14px; }
       .t-label { display: block; font-size: 0.78rem; color: var(--color-muted); font-weight: 600; }
       .t-val { display: block; margin-top: 4px; font-size: 1.25rem; }
+
+      .subtitulo { font-size: 0.95rem; font-weight: 700; margin: 18px 0 10px; }
     `,
   ],
 })
