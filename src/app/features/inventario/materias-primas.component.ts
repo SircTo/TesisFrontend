@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { InventarioService } from './inventario.service';
-import { MateriaPrima, EstadoMateriaPrima } from '../../core/models/materia-prima.model';
+import { MateriaPrima, MateriaPrimaPorVencer, EstadoMateriaPrima } from '../../core/models/materia-prima.model';
 import { AvisoStockMateriaPrima } from '../../core/models/aviso-stock-materia-prima.model';
 import { ConfiguracionMateriaPrima } from '../../core/models/configuracion-materia-prima.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -61,6 +61,10 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
           <label class="ui-field">
             Stock mínimo
             <input class="ui-control" type="number" step="0.001" min="0" appStockInput formControlName="stockMinimo" />
+          </label>
+          <label class="ui-field">
+            Fecha de caducidad
+            <input class="ui-control" type="date" formControlName="fechaCaducidad" />
           </label>
           <div class="form-actions">
             <button class="ui-btn ui-btn--primary" type="submit" [disabled]="creando()">
@@ -132,6 +136,10 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
             Estado
             <app-select [options]="estadoOptions" formControlName="estado"></app-select>
           </label>
+          <label class="ui-field">
+            Fecha de caducidad
+            <input class="ui-control" type="date" formControlName="fechaCaducidad" />
+          </label>
           <div class="form-actions">
             <button class="ui-btn ui-btn--primary" type="submit" [disabled]="guardandoEdicion()">
               {{ guardandoEdicion() ? 'Guardando…' : 'Guardar cambios' }}
@@ -182,6 +190,24 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
           </tbody>
         </table>
       </section>
+
+      <!-- Materias primas por vencer/vencidas -->
+      <section class="ui-card" *ngIf="puedeVerAvisos()">
+        <h3>Materias primas por vencer</h3>
+        <table class="ui-table ui-table--cards">
+          <thead><tr><th>Materia prima</th><th>Fecha de caducidad</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let m of materiasPrimasPorVencer()">
+              <td data-label="Materia prima">{{ m.nombre }}</td>
+              <td data-label="Fecha de caducidad">{{ m.fecha_caducidad | date: 'dd/MM/yyyy' }}</td>
+              <td data-label="Estado">
+                <span class="ui-badge" [class.badge-vencido]="m.vencido">{{ m.vencido ? 'Vencido' : 'Por vencer' }}</span>
+              </td>
+            </tr>
+            <tr *ngIf="materiasPrimasPorVencer().length === 0"><td colspan="3" class="muted ui-cell-full">Sin materias primas por vencer.</td></tr>
+          </tbody>
+        </table>
+      </section>
     </div>
 
     <app-historial-stock-materia-prima
@@ -213,6 +239,7 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .bajo { color: var(--color-danger-strong); font-weight: 700; }
+      .badge-vencido { background: var(--color-danger-strong); color: #fff; }
       .ta-right { text-align: right; }
       .acciones-fila { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
     `,
@@ -226,6 +253,7 @@ export class MateriasPrimasComponent implements OnInit {
 
   readonly materiasPrimas = signal<MateriaPrima[]>([]);
   readonly avisos = signal<AvisoStockMateriaPrima[]>([]);
+  readonly materiasPrimasPorVencer = signal<MateriaPrimaPorVencer[]>([]);
   readonly configuracion = signal<ConfiguracionMateriaPrima>({ descuenta_automatico: false });
   readonly guardandoConfiguracion = signal(false);
   readonly error = signal<string | null>(null);
@@ -256,6 +284,7 @@ export class MateriasPrimasComponent implements OnInit {
     unidadMedida: ['', [Validators.required]],
     stock: [0 as number | null, [Validators.min(0)]],
     stockMinimo: [0 as number | null, [Validators.min(0)]],
+    fechaCaducidad: [null as string | null],
   });
 
   readonly formStock = this.fb.nonNullable.group({
@@ -272,6 +301,7 @@ export class MateriasPrimasComponent implements OnInit {
     unidadMedida: ['', [Validators.required]],
     stockMinimo: [0 as number | null, [Validators.min(0)]],
     estado: this.fb.nonNullable.control<EstadoMateriaPrima>('activo', [Validators.required]),
+    fechaCaducidad: [null as string | null],
   });
 
   puedeGestionar(): boolean {
@@ -290,7 +320,17 @@ export class MateriasPrimasComponent implements OnInit {
     this.cargarMateriasPrimas();
     this.cargarTabla();
     this.cargarConfiguracion();
-    if (this.puedeVerAvisos()) this.cargarAvisos();
+    if (this.puedeVerAvisos()) {
+      this.cargarAvisos();
+      this.cargarMateriasPrimasPorVencer();
+    }
+  }
+
+  cargarMateriasPrimasPorVencer(): void {
+    this.service.listarMateriasPrimasPorVencer().subscribe({
+      next: (lista) => this.materiasPrimasPorVencer.set(lista),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudieron cargar las materias primas por vencer.'),
+    });
   }
 
   buscarInput(valor: string): void {
@@ -386,14 +426,18 @@ export class MateriasPrimasComponent implements OnInit {
         unidad_medida: v.unidadMedida,
         stock: v.stock ?? 0,
         stock_minimo: v.stockMinimo ?? 0,
+        fecha_caducidad: v.fechaCaducidad || null,
       })
       .subscribe({
         next: () => {
           this.creando.set(false);
-          this.formCrear.reset({ stock: 0, stockMinimo: 0 });
+          this.formCrear.reset({ stock: 0, stockMinimo: 0, fechaCaducidad: null });
           this.cargarMateriasPrimas();
           this.cargarTabla();
-          if (this.puedeVerAvisos()) this.cargarAvisos();
+          if (this.puedeVerAvisos()) {
+            this.cargarAvisos();
+            this.cargarMateriasPrimasPorVencer();
+          }
           this.toast.exito('Materia prima creada.');
         },
         error: (err) => {
@@ -410,6 +454,7 @@ export class MateriasPrimasComponent implements OnInit {
       unidadMedida: m.unidad_medida,
       stockMinimo: m.stock_minimo,
       estado: m.estado,
+      fechaCaducidad: m.fecha_caducidad,
     });
   }
 
@@ -440,6 +485,7 @@ export class MateriasPrimasComponent implements OnInit {
         unidad_medida: v.unidadMedida,
         stock_minimo: v.stockMinimo ?? 0,
         estado: v.estado,
+        fecha_caducidad: v.fechaCaducidad || null,
       })
       .subscribe({
         next: () => {
@@ -447,7 +493,10 @@ export class MateriasPrimasComponent implements OnInit {
           this.editando.set(null);
           this.cargarMateriasPrimas();
           this.cargarTabla();
-          if (this.puedeVerAvisos()) this.cargarAvisos();
+          if (this.puedeVerAvisos()) {
+            this.cargarAvisos();
+            this.cargarMateriasPrimasPorVencer();
+          }
           this.toast.exito('Materia prima actualizada.');
         },
         error: (err) => {
