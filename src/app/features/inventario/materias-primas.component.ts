@@ -354,6 +354,9 @@ export class MateriasPrimasComponent implements OnInit {
   }
 
   cambiarDescuentoAutomatico(valor: boolean): void {
+    const anterior = this.configuracion();
+    this.error.set(null);
+    this.configuracion.set({ ...anterior, descuenta_automatico: valor });
     this.guardandoConfiguracion.set(true);
     this.service.actualizarConfiguracionMateriaPrima(valor).subscribe({
       next: (c) => {
@@ -362,6 +365,7 @@ export class MateriasPrimasComponent implements OnInit {
         this.toast.exito(c.descuenta_automatico ? 'Descuento automático activado.' : 'Descuento automático desactivado.');
       },
       error: (err) => {
+        this.configuracion.set(anterior);
         this.guardandoConfiguracion.set(false);
         this.error.set(err?.error?.message ?? 'No se pudo actualizar la configuración.');
       },

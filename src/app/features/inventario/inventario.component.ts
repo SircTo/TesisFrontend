@@ -168,7 +168,7 @@ import { HistorialStockComponent } from './historial-stock.component';
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
             <button class="ui-btn ui-btn--primary" type="submit" [disabled]="guardandoEdicion()">
-              {{ guardandoEdicion() ? 'Guardando…' : 'Guardar cambios' }}
+              {{ guardandoEdicion() ? 'Guardando…' : 'Guardar datos del producto' }}
             </button>
             <button class="ui-btn ui-btn--secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
           </div>
@@ -583,9 +583,11 @@ export class InventarioComponent implements OnInit {
       disponibilidad: p.disponibilidad,
       estado: p.estado,
     });
-    this.itemsReceta.clear();
+    const idEnEdicion = p.id;
     this.service.obtenerReceta(p.id).subscribe({
       next: (lineas) => {
+        if (this.editando()?.id !== idEnEdicion) return; // llegó tarde: ya se está editando otro producto
+        this.itemsReceta.clear();
         for (const l of lineas) {
           this.itemsReceta.push(
             this.fb.group({ materiaPrimaId: [l.materia_prima_id], cantidad: [l.cantidad, [Validators.required, Validators.min(0.001)]] })
@@ -667,7 +669,13 @@ export class InventarioComponent implements OnInit {
     this.error.set(null);
     this.guardandoReceta.set(true);
     this.service.guardarReceta(e.id, items).subscribe({
-      next: () => {
+      next: (lineas) => {
+        this.itemsReceta.clear();
+        for (const l of lineas) {
+          this.itemsReceta.push(
+            this.fb.group({ materiaPrimaId: [l.materia_prima_id], cantidad: [l.cantidad, [Validators.required, Validators.min(0.001)]] })
+          );
+        }
         this.guardandoReceta.set(false);
         this.toast.exito('Receta guardada.');
       },
