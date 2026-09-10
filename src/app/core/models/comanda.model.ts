@@ -21,6 +21,7 @@ export interface ComandaItem {
   precio_unitario: number;
   descuento_porcentaje: number | string;
   observaciones: string | null;
+  entregado: boolean;
 }
 
 export interface ComandaResumen {

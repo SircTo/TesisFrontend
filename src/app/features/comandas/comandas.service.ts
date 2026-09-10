@@ -57,6 +57,10 @@ export class ComandasService {
     return this.http.patch<ComandaDetallada>(`${this.base}/${id}/items/${itemId}`, { cantidad });
   }
 
+  entregarItem(id: number, itemId: number): Observable<ComandaDetallada> {
+    return this.http.patch<ComandaDetallada>(`${this.base}/${id}/items/${itemId}/entregar`, {});
+  }
+
   solicitarCuenta(id: number): Observable<ComandaDetallada> {
     return this.http.post<ComandaDetallada>(`${this.base}/${id}/solicitar-cuenta`, {});
   }

@@ -92,6 +92,7 @@ import { ToastService } from '../../shared/services/toast.service';
             <tr>
               <th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th>
               <th *ngIf="c.estado === 'abierta'"></th>
+              <th *ngIf="c.estado === 'en_preparacion'">Entrega</th>
             </tr>
           </thead>
           <tbody>
@@ -117,6 +118,18 @@ import { ToastService } from '../../shared/services/toast.service';
               >
                 ×
               </button>
+            </td>
+            <td *ngIf="c.estado === 'en_preparacion'">
+              <button
+                type="button"
+                class="ui-btn ui-btn--secondary ui-btn--sm"
+                *ngIf="!it.entregado"
+                [disabled]="procesandoItemId() !== null"
+                (click)="entregarItem(it.id)"
+              >
+                Entregar
+              </button>
+              <span class="ui-badge" *ngIf="it.entregado">Entregado</span>
             </td>
           </tr>
           <tr *ngIf="c.items.length === 0"><td colspan="5">Aún no hay productos.</td></tr>
@@ -547,6 +560,23 @@ export class ComandaPanelComponent implements OnInit {
       error: (err) => {
         this.procesandoItemId.set(null);
         this.error.set(err?.error?.message ?? 'No se pudo quitar el producto.');
+      },
+    });
+  }
+
+  entregarItem(itemId: number): void {
+    if (this.procesandoItemId() !== null) return;
+    this.error.set(null);
+    this.procesandoItemId.set(itemId);
+    this.service.entregarItem(this.comandaId, itemId).subscribe({
+      next: (c) => {
+        this.tras(c);
+        this.procesandoItemId.set(null);
+        this.toastService.exito('Ítem entregado.');
+      },
+      error: (err) => {
+        this.procesandoItemId.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo marcar el ítem como entregado.');
       },
     });
   }
