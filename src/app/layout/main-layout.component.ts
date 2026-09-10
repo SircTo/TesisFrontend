@@ -1,10 +1,11 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../core/services/auth.service';
 import { CajaService } from '../core/services/caja.service';
 import { ToastHostComponent } from '../shared/components/toast-host.component';
+import { InventarioService } from '../features/inventario/inventario.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -50,6 +51,15 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
 
     <p class="ui-alert banner-caja no-imprimir" *ngIf="!caja.abierta()">
       Caja cerrada — ábrela para comenzar a tomar pedidos.
+    </p>
+
+    <p class="ui-alert banner-stock no-imprimir" *ngIf="avisosProductos() > 0 && !avisoProductosCerrado()">
+      <span>⚠ {{ avisosProductos() }} producto(s) con stock bajo — <a routerLink="/inventario">revisar en Inventario</a></span>
+      <button type="button" class="cerrar-alerta" (click)="avisoProductosCerrado.set(true)" aria-label="Cerrar aviso">×</button>
+    </p>
+    <p class="ui-alert banner-stock no-imprimir" *ngIf="avisosMateriaPrima() > 0 && !avisoMateriaPrimaCerrado()">
+      <span>⚠ {{ avisosMateriaPrima() }} materia(s) prima(s) con stock bajo — <a routerLink="/materias-primas">revisar en Materias primas</a></span>
+      <button type="button" class="cerrar-alerta" (click)="avisoMateriaPrimaCerrado.set(true)" aria-label="Cerrar aviso">×</button>
     </p>
 
     <main class="content">
@@ -197,6 +207,28 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
         max-width: 1120px;
         margin: 10px auto 0;
       }
+      .banner-stock {
+        max-width: 1120px;
+        margin: 10px auto 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .banner-stock a {
+        color: inherit;
+        font-weight: 600;
+      }
+      .cerrar-alerta {
+        border: 0;
+        background: none;
+        font-size: 1.2rem;
+        line-height: 1;
+        cursor: pointer;
+        color: inherit;
+        padding: 0 4px;
+        flex: none;
+      }
 
       @media (max-width: 560px) {
         .brand-name {
@@ -214,10 +246,29 @@ import { ToastHostComponent } from '../shared/components/toast-host.component';
 export class MainLayoutComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly caja = inject(CajaService);
+  private readonly inventario = inject(InventarioService);
   private readonly router = inject(Router);
+
+  // Avisos de stock bajo: se piden una sola vez al cargar el layout (equivale
+  // a "al iniciar sesión"), no se vuelven a pedir por navegación interna.
+  readonly avisosProductos = signal(0);
+  readonly avisosMateriaPrima = signal(0);
+  readonly avisoProductosCerrado = signal(false);
+  readonly avisoMateriaPrimaCerrado = signal(false);
 
   ngOnInit(): void {
     this.caja.refrescar().subscribe({ error: () => {} });
+
+    if (this.auth.tieneRol('administrador', 'jefe_cocina')) {
+      this.inventario.listarAvisos('pendiente').subscribe({
+        next: (lista) => this.avisosProductos.set(lista.length),
+        error: () => {},
+      });
+      this.inventario.listarAvisosMateriaPrima('pendiente').subscribe({
+        next: (lista) => this.avisosMateriaPrima.set(lista.length),
+        error: () => {},
+      });
+    }
   }
 
   cerrarSesion(): void {
