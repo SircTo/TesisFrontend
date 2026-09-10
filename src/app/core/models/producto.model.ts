@@ -11,4 +11,9 @@ export interface Producto {
   disponibilidad: boolean;
   area: AreaProducto;
   estado: EstadoProducto;
+  fecha_caducidad: string | null;
+}
+
+export interface ProductoPorVencer extends Producto {
+  vencido: boolean;
 }

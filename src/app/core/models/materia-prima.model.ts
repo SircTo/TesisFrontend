@@ -7,4 +7,9 @@ export interface MateriaPrima {
   stock: number;
   stock_minimo: number;
   estado: EstadoMateriaPrima;
+  fecha_caducidad: string | null;
+}
+
+export interface MateriaPrimaPorVencer extends MateriaPrima {
+  vencido: boolean;
 }

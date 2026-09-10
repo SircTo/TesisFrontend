@@ -4,7 +4,7 @@ import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } fr
 
 import { InventarioService } from './inventario.service';
 import { Categoria } from '../../core/models/categoria.model';
-import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
+import { AreaProducto, EstadoProducto, Producto, ProductoPorVencer } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
 import { MateriaPrima } from '../../core/models/materia-prima.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -62,6 +62,10 @@ import { HistorialStockComponent } from './historial-stock.component';
           <label class="ui-field">
             Área
             <app-select [options]="areaOptions" formControlName="area"></app-select>
+          </label>
+          <label class="ui-field">
+            Fecha de caducidad
+            <input class="ui-control" type="date" formControlName="fechaCaducidad" />
           </label>
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
@@ -165,6 +169,10 @@ import { HistorialStockComponent } from './historial-stock.component';
             Estado
             <app-select [options]="estadoProductoOptions" formControlName="estado"></app-select>
           </label>
+          <label class="ui-field">
+            Fecha de caducidad
+            <input class="ui-control" type="date" formControlName="fechaCaducidad" />
+          </label>
           <label class="ui-check"><input type="checkbox" formControlName="disponibilidad" /> Disponible</label>
           <div class="form-actions">
             <button class="ui-btn ui-btn--primary" type="submit" [disabled]="guardandoEdicion()">
@@ -267,6 +275,24 @@ import { HistorialStockComponent } from './historial-stock.component';
           </tbody>
         </table>
       </section>
+
+      <!-- Productos por vencer/vencidos -->
+      <section class="ui-card" *ngIf="puedeVerAvisos()">
+        <h3>Productos por vencer</h3>
+        <table class="ui-table ui-table--cards">
+          <thead><tr><th>Producto</th><th>Fecha de caducidad</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let p of productosPorVencer()">
+              <td data-label="Producto">{{ p.nombre }}</td>
+              <td data-label="Fecha de caducidad">{{ p.fecha_caducidad | date: 'dd/MM/yyyy' }}</td>
+              <td data-label="Estado">
+                <span class="ui-badge" [class.badge-vencido]="p.vencido">{{ p.vencido ? 'Vencido' : 'Por vencer' }}</span>
+              </td>
+            </tr>
+            <tr *ngIf="productosPorVencer().length === 0"><td colspan="3" class="muted ui-cell-full">Sin productos por vencer.</td></tr>
+          </tbody>
+        </table>
+      </section>
     </div>
 
     <app-historial-stock
@@ -312,6 +338,7 @@ import { HistorialStockComponent } from './historial-stock.component';
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .bajo { color: var(--color-danger-strong); font-weight: 700; }
+      .badge-vencido { background: var(--color-danger-strong); color: #fff; }
       .ta-right { text-align: right; }
       .acciones-fila { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
     `,
@@ -326,6 +353,7 @@ export class InventarioComponent implements OnInit {
   readonly categorias = signal<Categoria[]>([]);
   readonly productos = signal<Producto[]>([]);
   readonly avisos = signal<AvisoStock[]>([]);
+  readonly productosPorVencer = signal<ProductoPorVencer[]>([]);
   readonly materiasPrimas = signal<MateriaPrima[]>([]);
   readonly error = signal<string | null>(null);
 
@@ -384,6 +412,7 @@ export class InventarioComponent implements OnInit {
     stockMinimo: [0 as number | null, [Validators.min(0)]],
     area: this.fb.nonNullable.control<AreaProducto>('cocina', [Validators.required]),
     disponibilidad: [true],
+    fechaCaducidad: [null as string | null],
   });
 
   readonly formStock = this.fb.nonNullable.group({
@@ -405,6 +434,7 @@ export class InventarioComponent implements OnInit {
     area: this.fb.nonNullable.control<AreaProducto>('cocina', [Validators.required]),
     disponibilidad: [true],
     estado: this.fb.nonNullable.control<EstadoProducto>('activo', [Validators.required]),
+    fechaCaducidad: [null as string | null],
   });
 
   readonly formReceta = this.fb.group({ items: this.fb.array<FormGroup>([]) });
@@ -430,7 +460,17 @@ export class InventarioComponent implements OnInit {
     this.cargarProductos();
     this.cargarProductosTabla();
     this.cargarMateriasPrimas();
-    if (this.puedeVerAvisos()) this.cargarAvisos();
+    if (this.puedeVerAvisos()) {
+      this.cargarAvisos();
+      this.cargarProductosPorVencer();
+    }
+  }
+
+  cargarProductosPorVencer(): void {
+    this.service.listarProductosPorVencer().subscribe({
+      next: (lista) => this.productosPorVencer.set(lista),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudieron cargar los productos por vencer.'),
+    });
   }
 
   cargarMateriasPrimas(): void {
@@ -555,14 +595,18 @@ export class InventarioComponent implements OnInit {
         stock_minimo: v.stockMinimo ?? 0,
         disponibilidad: v.disponibilidad,
         area: v.area,
+        fecha_caducidad: v.fechaCaducidad || null,
       })
       .subscribe({
         next: () => {
           this.creandoProducto.set(false);
-          this.formProducto.reset({ area: 'cocina', disponibilidad: true, stock: 0, stockMinimo: 0 });
+          this.formProducto.reset({ area: 'cocina', disponibilidad: true, stock: 0, stockMinimo: 0, fechaCaducidad: null });
           this.cargarProductos();
           this.cargarProductosTabla();
-          if (this.puedeVerAvisos()) this.cargarAvisos();
+          if (this.puedeVerAvisos()) {
+            this.cargarAvisos();
+            this.cargarProductosPorVencer();
+          }
           this.toast.exito('Producto creado.');
         },
         error: (err) => {
@@ -582,6 +626,7 @@ export class InventarioComponent implements OnInit {
       area: p.area,
       disponibilidad: p.disponibilidad,
       estado: p.estado,
+      fechaCaducidad: p.fecha_caducidad,
     });
     const idEnEdicion = p.id;
     this.service.obtenerReceta(p.id).subscribe({
@@ -633,6 +678,7 @@ export class InventarioComponent implements OnInit {
         area: v.area,
         disponibilidad: v.disponibilidad,
         estado: v.estado,
+        fecha_caducidad: v.fechaCaducidad || null,
       })
       .subscribe({
         next: () => {
@@ -640,7 +686,10 @@ export class InventarioComponent implements OnInit {
           this.editando.set(null);
           this.cargarProductos();
           this.cargarProductosTabla();
-          if (this.puedeVerAvisos()) this.cargarAvisos();
+          if (this.puedeVerAvisos()) {
+            this.cargarAvisos();
+            this.cargarProductosPorVencer();
+          }
           this.toast.exito('Producto actualizado.');
         },
         error: (err) => {

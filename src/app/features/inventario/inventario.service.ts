@@ -4,10 +4,10 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Categoria } from '../../core/models/categoria.model';
-import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
+import { AreaProducto, EstadoProducto, Producto, ProductoPorVencer } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
 import { MovimientoStock } from '../../core/models/movimiento-stock.model';
-import { MateriaPrima } from '../../core/models/materia-prima.model';
+import { MateriaPrima, MateriaPrimaPorVencer } from '../../core/models/materia-prima.model';
 import { MovimientoMateriaPrima } from '../../core/models/movimiento-materia-prima.model';
 import { AvisoStockMateriaPrima } from '../../core/models/aviso-stock-materia-prima.model';
 import { LineaReceta } from '../../core/models/receta-producto.model';
@@ -22,6 +22,7 @@ export interface NuevoProducto {
   stock_minimo?: number;
   disponibilidad?: boolean;
   area: AreaProducto;
+  fecha_caducidad?: string | null;
 }
 
 export interface AjusteStock {
@@ -37,6 +38,7 @@ export type CambiosProducto = Partial<{
   disponibilidad: boolean;
   area: AreaProducto;
   estado: EstadoProducto;
+  fecha_caducidad: string | null;
 }>;
 
 export interface NuevaMateriaPrima {
@@ -44,6 +46,7 @@ export interface NuevaMateriaPrima {
   unidad_medida: string;
   stock?: number;
   stock_minimo?: number;
+  fecha_caducidad?: string | null;
 }
 
 export interface AjusteStockMateriaPrima {
@@ -56,6 +59,7 @@ export type CambiosMateriaPrima = Partial<{
   unidad_medida: string;
   stock_minimo: number;
   estado: 'activo' | 'inactivo';
+  fecha_caducidad: string | null;
 }>;
 
 @Injectable({ providedIn: 'root' })
@@ -119,6 +123,11 @@ export class InventarioService {
     return this.http.get<Pagina<MovimientoStock>>(`${this.api}/productos/${productoId}/movimientos`, { params });
   }
 
+  // Productos activos por vencer (fecha_caducidad dentro del umbral, o ya vencida).
+  listarProductosPorVencer(): Observable<ProductoPorVencer[]> {
+    return this.http.get<ProductoPorVencer[]>(`${this.api}/productos/por-vencer`);
+  }
+
   // --- Avisos de stock ---
   listarAvisos(estado?: 'pendiente' | 'resuelto'): Observable<AvisoStock[]> {
     let params = new HttpParams();
@@ -173,6 +182,11 @@ export class InventarioService {
     let params = new HttpParams();
     if (estado) params = params.set('estado', estado);
     return this.http.get<AvisoStockMateriaPrima[]>(`${this.api}/avisos-stock-materia-prima`, { params });
+  }
+
+  // Materias primas activas por vencer (fecha_caducidad dentro del umbral, o ya vencida).
+  listarMateriasPrimasPorVencer(): Observable<MateriaPrimaPorVencer[]> {
+    return this.http.get<MateriaPrimaPorVencer[]>(`${this.api}/materias-primas/por-vencer`);
   }
 
   // --- Receta de producto (Fase 2) ---
