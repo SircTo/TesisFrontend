@@ -1,11 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { InventarioService } from './inventario.service';
 import { Categoria } from '../../core/models/categoria.model';
 import { AreaProducto, EstadoProducto, Producto } from '../../core/models/producto.model';
 import { AvisoStock } from '../../core/models/aviso-stock.model';
+import { MateriaPrima } from '../../core/models/materia-prima.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { ClpInputDirective } from '../../shared/directives/clp-input.directive';
@@ -172,6 +173,37 @@ import { HistorialStockComponent } from './historial-stock.component';
             <button class="ui-btn ui-btn--secondary" type="button" (click)="cancelarEdicion()">Cancelar</button>
           </div>
         </form>
+
+        <div class="receta" [formGroup]="formReceta">
+          <h4>Receta (materias primas)</h4>
+          <table class="ui-table ui-table--cards" formArrayName="items">
+            <thead>
+              <tr><th>Materia prima</th><th>Cantidad</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let it of itemsReceta.controls; let i = index" [formGroupName]="i">
+                <td data-label="Materia prima">
+                  <app-select [options]="materiaPrimaOptions()" formControlName="materiaPrimaId"></app-select>
+                </td>
+                <td data-label="Cantidad">
+                  <input class="ui-control input-num" type="number" step="0.001" min="0" formControlName="cantidad" />
+                </td>
+                <td>
+                  <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="quitarLineaReceta(i)">Quitar</button>
+                </td>
+              </tr>
+              <tr *ngIf="itemsReceta.length === 0">
+                <td colspan="3" class="muted ui-cell-full">Sin receta definida.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="form-actions">
+            <button class="ui-btn ui-btn--secondary" type="button" (click)="agregarLineaReceta()">Agregar línea</button>
+            <button class="ui-btn ui-btn--primary" type="button" [disabled]="guardandoReceta()" (click)="guardarReceta()">
+              {{ guardandoReceta() ? 'Guardando…' : 'Guardar receta' }}
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- Ajustar stock -->
@@ -274,6 +306,9 @@ import { HistorialStockComponent } from './historial-stock.component';
       .chip.off { background: var(--color-canvas); color: var(--color-muted); text-decoration: line-through; }
 
       .editar { border-color: var(--color-navy); }
+      .receta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+      .receta h4 { font-size: 0.9rem; font-weight: 700; margin: 0 0 10px; }
+      .input-num { max-width: 120px; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .bajo { color: var(--color-danger-strong); font-weight: 700; }
@@ -291,11 +326,13 @@ export class InventarioComponent implements OnInit {
   readonly categorias = signal<Categoria[]>([]);
   readonly productos = signal<Producto[]>([]);
   readonly avisos = signal<AvisoStock[]>([]);
+  readonly materiasPrimas = signal<MateriaPrima[]>([]);
   readonly error = signal<string | null>(null);
 
   readonly creandoCategoria = signal(false);
   readonly creandoProducto = signal(false);
   readonly guardandoEdicion = signal(false);
+  readonly guardandoReceta = signal(false);
   readonly ajustandoStock = signal(false);
 
   // Tabla de productos: paginada por el servidor (solo trae la página visible).
@@ -370,6 +407,16 @@ export class InventarioComponent implements OnInit {
     estado: this.fb.nonNullable.control<EstadoProducto>('activo', [Validators.required]),
   });
 
+  readonly formReceta = this.fb.group({ items: this.fb.array<FormGroup>([]) });
+
+  get itemsReceta(): FormArray {
+    return this.formReceta.get('items') as FormArray;
+  }
+
+  materiaPrimaOptions(): SelectOption[] {
+    return this.materiasPrimas().map((m) => ({ value: m.id, label: `${m.nombre} (${m.unidad_medida})` }));
+  }
+
   puedeGestionar(): boolean {
     return this.auth.tieneRol('jefe_cocina', 'administrador');
   }
@@ -382,7 +429,15 @@ export class InventarioComponent implements OnInit {
     this.cargarCategorias();
     this.cargarProductos();
     this.cargarProductosTabla();
+    this.cargarMateriasPrimas();
     if (this.puedeVerAvisos()) this.cargarAvisos();
+  }
+
+  cargarMateriasPrimas(): void {
+    this.service.listarMateriasPrimas().subscribe({
+      next: (lista) => this.materiasPrimas.set(lista),
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudieron cargar las materias primas.'),
+    });
   }
 
   // Búsqueda con debounce: evita disparar una consulta por cada tecla.
@@ -528,10 +583,22 @@ export class InventarioComponent implements OnInit {
       disponibilidad: p.disponibilidad,
       estado: p.estado,
     });
+    this.itemsReceta.clear();
+    this.service.obtenerReceta(p.id).subscribe({
+      next: (lineas) => {
+        for (const l of lineas) {
+          this.itemsReceta.push(
+            this.fb.group({ materiaPrimaId: [l.materia_prima_id], cantidad: [l.cantidad, [Validators.required, Validators.min(0.001)]] })
+          );
+        }
+      },
+      error: (err) => this.error.set(err?.error?.message ?? 'No se pudo cargar la receta.'),
+    });
   }
 
   cancelarEdicion(): void {
     this.editando.set(null);
+    this.itemsReceta.clear();
   }
 
   verHistorial(p: Producto): void {
@@ -575,6 +642,40 @@ export class InventarioComponent implements OnInit {
           this.error.set(err?.error?.message ?? 'No se pudo actualizar el producto.');
         },
       });
+  }
+
+  agregarLineaReceta(): void {
+    this.itemsReceta.push(
+      this.fb.group({ materiaPrimaId: [null as number | null, [Validators.required]], cantidad: [null as number | null, [Validators.required, Validators.min(0.001)]] })
+    );
+  }
+
+  quitarLineaReceta(i: number): void {
+    this.itemsReceta.removeAt(i);
+  }
+
+  guardarReceta(): void {
+    const e = this.editando();
+    if (!e || this.formReceta.invalid) {
+      this.formReceta.markAllAsTouched();
+      return;
+    }
+    const items = this.itemsReceta.controls.map((c) => ({
+      materia_prima_id: c.value.materiaPrimaId as number,
+      cantidad: c.value.cantidad as number,
+    }));
+    this.error.set(null);
+    this.guardandoReceta.set(true);
+    this.service.guardarReceta(e.id, items).subscribe({
+      next: () => {
+        this.guardandoReceta.set(false);
+        this.toast.exito('Receta guardada.');
+      },
+      error: (err) => {
+        this.guardandoReceta.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo guardar la receta.');
+      },
+    });
   }
 
   ajustarStock(): void {
