@@ -10,6 +10,8 @@ import { MovimientoStock } from '../../core/models/movimiento-stock.model';
 import { MateriaPrima } from '../../core/models/materia-prima.model';
 import { MovimientoMateriaPrima } from '../../core/models/movimiento-materia-prima.model';
 import { AvisoStockMateriaPrima } from '../../core/models/aviso-stock-materia-prima.model';
+import { LineaReceta } from '../../core/models/receta-producto.model';
+import { ConfiguracionMateriaPrima } from '../../core/models/configuracion-materia-prima.model';
 import { Pagina } from '../../shared/models/pagina.model';
 
 export interface NuevoProducto {
@@ -171,5 +173,25 @@ export class InventarioService {
     let params = new HttpParams();
     if (estado) params = params.set('estado', estado);
     return this.http.get<AvisoStockMateriaPrima[]>(`${this.api}/avisos-stock-materia-prima`, { params });
+  }
+
+  // --- Receta de producto (Fase 2) ---
+  obtenerReceta(productoId: number): Observable<LineaReceta[]> {
+    return this.http.get<LineaReceta[]>(`${this.api}/productos/${productoId}/receta`);
+  }
+
+  guardarReceta(productoId: number, items: { materia_prima_id: number; cantidad: number }[]): Observable<LineaReceta[]> {
+    return this.http.put<LineaReceta[]>(`${this.api}/productos/${productoId}/receta`, { items });
+  }
+
+  // --- Interruptor global de descuento automático (Fase 2) ---
+  obtenerConfiguracionMateriaPrima(): Observable<ConfiguracionMateriaPrima> {
+    return this.http.get<ConfiguracionMateriaPrima>(`${this.api}/materias-primas/configuracion`);
+  }
+
+  actualizarConfiguracionMateriaPrima(descuentaAutomatico: boolean): Observable<ConfiguracionMateriaPrima> {
+    return this.http.put<ConfiguracionMateriaPrima>(`${this.api}/materias-primas/configuracion`, {
+      descuenta_automatico: descuentaAutomatico,
+    });
   }
 }
