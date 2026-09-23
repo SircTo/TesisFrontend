@@ -104,6 +104,19 @@ export function recortar(ubicadas: MesaUbicada[]): MesaUbicada[] {
   return ubicadas.map((u) => ({ ...u, col: u.col - minCol, fila: u.fila - minFila }));
 }
 
+// Recarga de mesas durante la edición: conserva la celda de las mesas que siguen
+// en la zona (con sus datos frescos), quita las que ya no están y ubica las nuevas
+// en celdas libres (su posición guardada se ignora para no desplazar lo movido).
+export function sincronizarEdicion(edicion: MesaUbicada[], mesas: Mesa[]): MesaUbicada[] {
+  const celdas = new Map(edicion.map((u) => [u.mesa.id, u]));
+  return ubicarMesas(
+    mesas.map((m) => {
+      const u = celdas.get(m.id);
+      return { ...m, pos_col: u ? u.col : null, pos_fila: u ? u.fila : null };
+    })
+  );
+}
+
 export function aPosiciones(ubicadas: MesaUbicada[]): PosicionMesa[] {
   return ubicadas.map((u) => ({ id: u.mesa.id, col: u.col, fila: u.fila }));
 }

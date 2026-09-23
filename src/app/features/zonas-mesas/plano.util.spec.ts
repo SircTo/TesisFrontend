@@ -9,6 +9,7 @@ import {
   dimensiones,
   moverMesa,
   recortar,
+  sincronizarEdicion,
   tamanoCelda,
   ubicarMesas,
 } from './plano.util';
@@ -143,6 +144,18 @@ describe('plano.util', () => {
 
     it('devuelve vacío si no hay mesas', () => {
       expect(recortar([])).toEqual([]);
+    });
+  });
+
+  describe('sincronizarEdicion', () => {
+    it('conserva lo movido, quita las mesas que ya no están y ubica las nuevas en celdas libres', () => {
+      const edicion = moverMesa(ubicarMesas([mesa(1, 1), mesa(2, 2)]), 1, { col: 3, fila: 2 });
+      const actuales = [{ ...mesa(1, 1), estado: 'ocupada' as const }, mesa(3, 3, [3, 2])];
+      const u = sincronizarEdicion(edicion, actuales);
+      expect(u.map((x) => x.mesa.id).sort()).toEqual([1, 3]);
+      expect(celdaDe(u, 1)).toEqual([3, 2]);
+      expect(u.find((x) => x.mesa.id === 1)!.mesa.estado).toBe('ocupada');
+      expect(celdaDe(u, 3)).toEqual([0, 0]);
     });
   });
 

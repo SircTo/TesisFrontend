@@ -13,7 +13,7 @@ import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { PlanoMesasComponent } from './plano-mesas.component';
-import { Celda, MesaUbicada, aPosiciones, moverMesa, recortar, ubicarMesas } from './plano.util';
+import { Celda, MesaUbicada, aPosiciones, moverMesa, recortar, sincronizarEdicion, ubicarMesas } from './plano.util';
 
 // Última zona abierta en este dispositivo.
 const CLAVE_ZONA = 'mesas.zonaSeleccionada';
@@ -45,7 +45,7 @@ const CLAVE_ZONA = 'mesas.zonaSeleccionada';
           <span class="contador" *ngIf="abiertasEn(z.id) > 0">{{ abiertasEn(z.id) }}</span>
         </button>
       </div>
-      <div class="acciones-plano" *ngIf="auth.tieneRol('administrador') && mesasZona().length > 0">
+      <div class="acciones-plano" *ngIf="auth.tieneRol('administrador') && (editando() || mesasZona().length > 0)">
         <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" *ngIf="!editando()" (click)="entrarEdicion()">
           Editar plano
         </button>
@@ -351,6 +351,8 @@ export class ZonasMesasComponent implements OnInit {
   private elegirZonaInicial(): void {
     const activas = this.zonasActivas();
     if (activas.some((z) => z.id === this.zonaSel())) return;
+    // La zona en edición dejó de estar activa: no hay plano que guardar.
+    this.editando.set(false);
     let guardada: number | null = null;
     try {
       guardada = Number(localStorage.getItem(CLAVE_ZONA));
@@ -483,7 +485,14 @@ export class ZonasMesasComponent implements OnInit {
 
   cargarMesas(): void {
     this.service.listarMesas().subscribe({
-      next: (lista) => this.mesas.set(lista),
+      next: (lista) => {
+        this.mesas.set(lista);
+        // Si se recargan las mesas mientras se edita, la copia de edición se pone al día.
+        if (this.editando()) {
+          if (this.mesasZona().length === 0) this.editando.set(false);
+          else this.edicion.update((u) => sincronizarEdicion(u, this.mesasZona()));
+        }
+      },
       error: (err) => this.error.set(err?.error?.message ?? 'No se pudieron cargar las mesas.'),
     });
   }
