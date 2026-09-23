@@ -72,6 +72,13 @@ export interface MovimientoReporte {
   created_at: string;
 }
 
+export interface ResumenPeriodo {
+  etiqueta: string;
+  cantidad_ventas: number;
+  ingresos_totales: number;
+  propinas_totales: number;
+}
+
 type Filtros = Record<string, string | number | boolean | null | undefined>;
 
 @Injectable({ providedIn: 'root' })
@@ -105,5 +112,9 @@ export class ReportesService {
 
   movimientos(filtros: Filtros): Observable<Pagina<MovimientoReporte>> {
     return this.http.get<Pagina<MovimientoReporte>>(`${this.base}/movimientos`, { params: this.params(filtros) });
+  }
+
+  resumen(filtros: Filtros): Observable<ResumenPeriodo[]> {
+    return this.http.get<ResumenPeriodo[]>(`${this.base}/resumen`, { params: this.params(filtros) });
   }
 }

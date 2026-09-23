@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Chart } from 'chart.js/auto';
 
 import {
   IngresosReporte,
@@ -8,6 +9,7 @@ import {
   ProductoVendido,
   ReportesService,
   ReporteVenta,
+  ResumenPeriodo,
   StockItem,
 } from './reportes.service';
 import { InventarioService } from '../inventario/inventario.service';
@@ -17,7 +19,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { DatePickerComponent } from '../../shared/components/date-picker.component';
 import { PaginacionComponent } from '../../shared/components/paginacion.component';
 
-type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimientos';
+type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimientos' | 'resumen';
 
 @Component({
   selector: 'app-reportes',
@@ -59,6 +61,10 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
         </label>
         <label class="ui-check chk-bajo" *ngIf="tipo() === 'stock'">
           <input type="checkbox" formControlName="bajoMinimo" /> Solo bajo mínimo
+        </label>
+        <label class="ui-field campo-select" *ngIf="tipo() === 'resumen'">
+          Período
+          <app-select [options]="periodoOptions" formControlName="periodo"></app-select>
         </label>
 
         <button class="ui-btn ui-btn--primary" type="submit" [disabled]="cargando()">
@@ -183,6 +189,25 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
         </tbody>
       </table>
 
+      <!-- Resumen por período -->
+      <div *ngIf="tipo() === 'resumen'">
+        <table class="ui-table ui-table--cards">
+          <thead><tr><th>Período</th><th>Ventas</th><th>Ingresos</th><th>Propinas</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let r of resumen()">
+              <td data-label="Período">{{ r.etiqueta }}</td>
+              <td data-label="Ventas" class="mono">{{ r.cantidad_ventas }}</td>
+              <td data-label="Ingresos" class="mono">{{ r.ingresos_totales | clp }}</td>
+              <td data-label="Propinas" class="mono">{{ r.propinas_totales | clp }}</td>
+            </tr>
+            <tr *ngIf="resumen().length === 0"><td colspan="4" class="muted ui-cell-full">{{ vacio() }}</td></tr>
+          </tbody>
+        </table>
+        <div class="grafico-wrap">
+          <canvas #canvasResumen></canvas>
+        </div>
+      </div>
+
       <app-paginacion
         *ngIf="esPaginado() && consultado() && total() > 0"
         [page]="page()"
@@ -217,10 +242,11 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
       .t-val { display: block; margin-top: 4px; font-size: 1.25rem; }
 
       .subtitulo { font-size: 0.95rem; font-weight: 700; margin: 18px 0 10px; }
+      .grafico-wrap { max-width: 720px; margin-top: 16px; }
     `,
   ],
 })
-export class ReportesComponent implements OnInit {
+export class ReportesComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(ReportesService);
   private readonly inventario = inject(InventarioService);
@@ -242,9 +268,13 @@ export class ReportesComponent implements OnInit {
   readonly ingresos = signal<IngresosReporte | null>(null);
   readonly stock = signal<StockItem[]>([]);
   readonly movimientos = signal<MovimientoReporte[]>([]);
+  readonly resumen = signal<ResumenPeriodo[]>([]);
 
   private readonly productos = signal<SelectOption[]>([{ value: null, label: 'Todos los productos' }]);
   private readonly usuarios = signal<SelectOption[]>([{ value: null, label: 'Todos los usuarios' }]);
+
+  @ViewChild('canvasResumen') private canvasResumen?: ElementRef<HTMLCanvasElement>;
+  private grafico?: Chart;
 
   readonly tipoOptions: SelectOption[] = [
     { value: 'ventas', label: 'Ventas' },
@@ -252,11 +282,17 @@ export class ReportesComponent implements OnInit {
     { value: 'ingresos', label: 'Ingresos' },
     { value: 'stock', label: 'Stock actual' },
     { value: 'movimientos', label: 'Historial de movimientos' },
+    { value: 'resumen', label: 'Resumen por período' },
   ];
   readonly areaOptions: SelectOption[] = [
     { value: null, label: 'Todas' },
     { value: 'cocina', label: 'Cocina' },
     { value: 'barra', label: 'Barra' },
+  ];
+  readonly periodoOptions: SelectOption[] = [
+    { value: 'diario', label: 'Diario' },
+    { value: 'semanal', label: 'Semanal' },
+    { value: 'mensual', label: 'Mensual' },
   ];
 
   readonly filtros = this.fb.group({
@@ -266,6 +302,7 @@ export class ReportesComponent implements OnInit {
     usuarioId: [null as number | null],
     area: [null as string | null],
     bajoMinimo: [false],
+    periodo: ['diario'],
   });
 
   ngOnInit(): void {
@@ -277,6 +314,10 @@ export class ReportesComponent implements OnInit {
       next: (l) => this.usuarios.set([{ value: null, label: 'Todos los usuarios' }, ...l.map((u) => ({ value: u.id, label: u.nombre }))]),
       error: () => {},
     });
+  }
+
+  ngOnDestroy(): void {
+    this.grafico?.destroy();
   }
 
   productoOptions(): SelectOption[] {
@@ -360,6 +401,31 @@ export class ReportesComponent implements OnInit {
           .movimientos({ usuario_id: f.usuarioId, desde: f.desde, hasta: f.hasta, ...pag })
           .subscribe({ next: (r) => { this.movimientos.set(r.data); this.total.set(r.total); fin(); }, error: fallo('No se pudo obtener el historial de movimientos.') });
         break;
+      case 'resumen':
+        this.service
+          .resumen({ periodo: f.periodo, desde: f.desde, hasta: f.hasta })
+          .subscribe({
+            next: (data) => {
+              this.resumen.set(data);
+              this.dibujarGrafico(data);
+              fin();
+            },
+            error: fallo('No se pudo obtener el reporte de resumen.'),
+          });
+        break;
     }
+  }
+
+  private dibujarGrafico(data: ResumenPeriodo[]): void {
+    if (!this.canvasResumen) return;
+    this.grafico?.destroy();
+    this.grafico = new Chart(this.canvasResumen.nativeElement, {
+      type: 'bar',
+      data: {
+        labels: data.map((d) => d.etiqueta),
+        datasets: [{ label: 'Ingresos', data: data.map((d) => d.ingresos_totales), backgroundColor: '#0f172a' }],
+      },
+      options: { responsive: true, plugins: { legend: { display: false } } },
+    });
   }
 }
