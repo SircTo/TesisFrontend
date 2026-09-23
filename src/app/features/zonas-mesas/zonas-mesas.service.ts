@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EstadoZona, Zona } from '../../core/models/zona.model';
 import { Mesa } from '../../core/models/mesa.model';
+import { PosicionMesa } from './plano.util';
 
 export interface NuevaZona {
   nombre: string;
@@ -33,6 +34,11 @@ export class ZonasMesasService {
 
   actualizarZona(id: number, cambios: Partial<{ nombre: string; descripcion: string; estado: EstadoZona }>): Observable<Zona> {
     return this.http.put<Zona>(`${this.baseZonas}/${id}`, cambios);
+  }
+
+  // Reescribe el plano completo de la zona; devuelve sus mesas actualizadas.
+  guardarPlano(zonaId: number, posiciones: PosicionMesa[]): Observable<Mesa[]> {
+    return this.http.put<Mesa[]>(`${this.baseZonas}/${zonaId}/plano`, { posiciones });
   }
 
   // --- Mesas ---
