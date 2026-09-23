@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -12,45 +12,65 @@ import { EstadoToggleComponent } from '../../shared/components/estado-toggle.com
 import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { PlanoMesasComponent } from './plano-mesas.component';
+import { Celda, MesaUbicada, aPosiciones, moverMesa, recortar, ubicarMesas } from './plano.util';
+
+// Última zona abierta en este dispositivo.
+const CLAVE_ZONA = 'mesas.zonaSeleccionada';
 
 @Component({
   selector: 'app-zonas-mesas',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, ComandaPanelComponent, SelectComponent],
+  imports: [CommonModule, ReactiveFormsModule, EstadoToggleComponent, ComandaPanelComponent, SelectComponent, PlanoMesasComponent],
   template: `
     <div class="head">
       <h2>Zonas y mesas</h2>
-      <p class="sub">Plano del local. Toca una zona para filtrar sus mesas.</p>
+      <p class="sub">Plano del local. Toca una mesa para tomar o ver su pedido.</p>
     </div>
     <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
-    <div class="pills">
-      <button type="button" class="ui-pill" [class.on]="zonaFiltro() === null" (click)="seleccionarZona(null)">Todas</button>
-      <button
-        type="button"
-        class="ui-pill"
-        *ngFor="let z of zonas()"
-        [class.on]="zonaFiltro() === z.id"
-        (click)="seleccionarZona(z.id)"
-      >
-        {{ z.nombre }}
-      </button>
+    <div class="barra">
+      <div class="tabs" role="tablist" *ngIf="zonasActivas().length > 0">
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          *ngFor="let z of zonasActivas()"
+          [class.on]="zonaSel() === z.id"
+          [attr.aria-selected]="zonaSel() === z.id"
+          [disabled]="editando()"
+          (click)="seleccionarZona(z.id)"
+        >
+          {{ z.nombre }}
+          <span class="contador" *ngIf="abiertasEn(z.id) > 0">{{ abiertasEn(z.id) }}</span>
+        </button>
+      </div>
+      <div class="acciones-plano" *ngIf="auth.tieneRol('administrador') && mesasZona().length > 0">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" *ngIf="!editando()" (click)="entrarEdicion()">
+          Editar plano
+        </button>
+        <ng-container *ngIf="editando()">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="guardandoPlano()" (click)="cancelarEdicion()">
+            Cancelar
+          </button>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="guardandoPlano()" (click)="guardarPlano()">
+            {{ guardandoPlano() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </ng-container>
+      </div>
     </div>
+    <p class="ayuda" *ngIf="editando()">Arrastra las mesas a su lugar. Si sueltas una sobre otra, intercambian posición.</p>
 
     <div class="canvas">
-      <section class="zona-grupo" *ngFor="let grupo of gruposMesas()">
-        <h3 class="zona-titulo" *ngIf="grupo.zona as z">{{ z.nombre }}</h3>
-        <div class="grid">
-          <button class="mesa" type="button" [ngClass]="m.estado" *ngFor="let m of grupo.mesas" (click)="abrirMesa(m)">
-            <div class="top">
-              <span class="etiqueta">Mesa</span>
-              <span class="num">{{ m.numero }}</span>
-            </div>
-            <span class="est">{{ m.estado }}</span>
-          </button>
-        </div>
-      </section>
-      <p class="empty" *ngIf="gruposMesas().length === 0">No hay mesas en esta zona.</p>
+      <app-plano-mesas
+        *ngIf="ubicadas().length > 0"
+        [ubicadas]="ubicadas()"
+        [editando]="editando()"
+        (mesaTocada)="abrirMesa($event)"
+        (moverMesa)="onMoverMesa($event)"
+      ></app-plano-mesas>
+      <p class="empty" *ngIf="zonaSel() !== null && ubicadas().length === 0">No hay mesas en esta zona.</p>
+      <p class="empty" *ngIf="zonasActivas().length === 0">No hay zonas activas.</p>
     </div>
 
     <div class="legend">
@@ -160,8 +180,6 @@ import { ToastService } from '../../shared/services/toast.service';
       h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
       .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
 
-      .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-
       .canvas {
         background-color: var(--color-canvas);
         background-image: radial-gradient(var(--color-muted-2) 1px, transparent 1.4px);
@@ -169,33 +187,32 @@ import { ToastService } from '../../shared/services/toast.service';
         border: 1px solid var(--color-border); border-radius: var(--radius-md);
         padding: 20px; overflow: hidden;
       }
-      .zona-grupo { margin-bottom: 20px; }
-      .zona-grupo:last-child { margin-bottom: 0; }
-      .zona-titulo {
-        font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-        color: var(--color-muted); margin: 0 0 10px;
+      @media (max-width: 620px) { .canvas { padding: 12px; } }
+
+      .barra {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
       }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px; }
-      .mesa {
-        aspect-ratio: 1 / 1; min-height: 116px; border-radius: var(--radius-sm);
-        border: 1px solid var(--color-border); background: var(--color-surface);
-        padding: 12px; display: flex; flex-direction: column; justify-content: space-between;
-        font: inherit; text-align: left; cursor: pointer; width: 100%;
+      .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
+      .tab {
+        flex: 0 0 auto; min-height: 44px; padding: 0 16px;
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+        background: var(--color-surface); color: var(--color-ink-2);
+        font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
       }
-      .mesa:hover { border-color: var(--color-navy); }
-      .mesa:focus-visible { outline: 3px solid rgba(29, 53, 87, 0.35); outline-offset: 2px; }
-      .mesa .top { display: flex; flex-direction: column; gap: 3px; }
-      .mesa .etiqueta {
-        font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
-        color: var(--color-muted);
+      .tab.on { background: var(--color-navy); border-color: var(--color-navy); color: #fff; }
+      .tab:disabled { cursor: not-allowed; opacity: 0.55; }
+      .tab.on:disabled { opacity: 1; }
+      .contador {
+        min-width: 22px; height: 22px; padding: 0 6px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border-radius: var(--radius-pill);
+        background: var(--color-navy); color: #fff; font-size: 0.75rem; font-weight: 700;
       }
-      .mesa .num { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-ink-2); }
-      .mesa .est { font-size: 0.8rem; color: var(--color-muted); text-transform: capitalize; }
-      .mesa.libre .num { color: var(--color-muted); }
-      .mesa.ocupada { background: var(--color-occupied); border-color: var(--color-navy); }
-      .mesa.ocupada .num, .mesa.ocupada .est { color: var(--color-navy); }
-      .mesa.pagando { background: var(--color-danger-bg); border-color: var(--color-danger); }
-      .mesa.pagando .num, .mesa.pagando .est { color: var(--color-danger-strong); }
+      .tab.on .contador { background: #fff; color: var(--color-navy); }
+      .acciones-plano { display: flex; gap: 8px; }
+      .ayuda { margin: 0 0 10px; font-size: 0.85rem; color: var(--color-muted); }
       .empty { color: var(--color-muted); font-size: 0.9rem; margin: 8px 2px 0; }
 
       .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 2px 0; font-size: 0.82rem; color: var(--color-muted); }
@@ -282,7 +299,16 @@ export class ZonasMesasComponent implements OnInit {
   }
   readonly mesas = signal<Mesa[]>([]);
   readonly error = signal<string | null>(null);
-  readonly zonaFiltro = signal<number | null>(null);
+
+  // Plano: zona seleccionada y modo edición (solo administrador).
+  readonly zonaSel = signal<number | null>(null);
+  readonly editando = signal(false);
+  readonly edicion = signal<MesaUbicada[]>([]);
+  readonly guardandoPlano = signal(false);
+
+  readonly zonasActivas = computed(() => this.zonas().filter((z) => z.estado === 'activo'));
+  readonly mesasZona = computed(() => this.mesas().filter((m) => m.activa && m.zona_id === this.zonaSel()));
+  readonly ubicadas = computed(() => (this.editando() ? this.edicion() : ubicarMesas(this.mesasZona())));
 
   // Panel de comanda (bottom sheet)
   readonly panelComandaId = signal<number | null>(null);
@@ -311,8 +337,65 @@ export class ZonasMesasComponent implements OnInit {
     this.caja.refrescar().subscribe({ error: () => {} });
   }
 
-  seleccionarZona(id: number | null): void {
-    this.zonaFiltro.set(id);
+  seleccionarZona(id: number): void {
+    if (this.editando()) return;
+    this.zonaSel.set(id);
+    try {
+      localStorage.setItem(CLAVE_ZONA, String(id));
+    } catch {
+      // Sin almacenamiento (modo privado): solo no se recuerda la zona.
+    }
+  }
+
+  // Mantiene la zona actual si sigue activa; si no, la recordada o la primera.
+  private elegirZonaInicial(): void {
+    const activas = this.zonasActivas();
+    if (activas.some((z) => z.id === this.zonaSel())) return;
+    let guardada: number | null = null;
+    try {
+      guardada = Number(localStorage.getItem(CLAVE_ZONA));
+    } catch {
+      guardada = null;
+    }
+    const zona = activas.find((z) => z.id === guardada) ?? activas[0];
+    this.zonaSel.set(zona ? zona.id : null);
+  }
+
+  abiertasEn(zonaId: number): number {
+    return this.mesas().filter((m) => m.activa && m.zona_id === zonaId && m.estado !== 'libre').length;
+  }
+
+  entrarEdicion(): void {
+    this.edicion.set(ubicarMesas(this.mesasZona()));
+    this.editando.set(true);
+  }
+
+  onMoverMesa(e: { mesaId: number; destino: Celda }): void {
+    this.edicion.update((u) => moverMesa(u, e.mesaId, e.destino));
+  }
+
+  cancelarEdicion(): void {
+    this.editando.set(false);
+  }
+
+  // Si falla, se queda en modo edición sin perder lo movido.
+  guardarPlano(): void {
+    const zonaId = this.zonaSel();
+    if (zonaId === null || this.guardandoPlano()) return;
+    this.error.set(null);
+    this.guardandoPlano.set(true);
+    this.service.guardarPlano(zonaId, aPosiciones(recortar(this.edicion()))).subscribe({
+      next: (actualizadas) => {
+        this.mesas.update((ms) => ms.map((m) => actualizadas.find((a) => a.id === m.id) ?? m));
+        this.guardandoPlano.set(false);
+        this.editando.set(false);
+        this.toast.exito('Plano guardado.');
+      },
+      error: (err) => {
+        this.guardandoPlano.set(false);
+        this.error.set(err?.error?.message ?? 'No se pudo guardar el plano.');
+      },
+    });
   }
 
   // Al tocar una mesa: crear comanda (si libre) o abrir la activa (si ocupada).
@@ -384,28 +467,16 @@ export class ZonasMesasComponent implements OnInit {
     this.cargarMesas();
   }
 
-  // Mesas activas para el plano operativo, agrupadas por zona (con el nombre
-  // del salón como encabezado) cuando el filtro está en "Todas"; una sola
-  // mesa activa; una sola grupo sin encabezado cuando se filtra por zona.
-  gruposMesas(): { zona: Zona | null; mesas: Mesa[] }[] {
-    const activas = this.mesas().filter((m) => m.activa);
-    const filtro = this.zonaFiltro();
-    if (filtro !== null) {
-      const mesas = activas.filter((m) => m.zona_id === filtro);
-      return mesas.length > 0 ? [{ zona: null, mesas }] : [];
-    }
-    return this.zonas()
-      .map((z) => ({ zona: z, mesas: activas.filter((m) => m.zona_id === z.id) }))
-      .filter((grupo) => grupo.mesas.length > 0);
-  }
-
   nombreZona(id: number): string {
     return this.zonas().find((z) => z.id === id)?.nombre ?? '—';
   }
 
   cargarZonas(): void {
     this.service.listarZonas().subscribe({
-      next: (lista) => this.zonas.set(lista),
+      next: (lista) => {
+        this.zonas.set(lista);
+        this.elegirZonaInicial();
+      },
       error: (err) => this.error.set(err?.error?.message ?? 'No se pudieron cargar las zonas.'),
     });
   }
