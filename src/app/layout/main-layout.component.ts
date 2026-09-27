@@ -54,6 +54,8 @@ import { InventarioService } from '../features/inventario/inventario.service';
         <a routerLink="/inventario" routerLinkActive="on">Inventario</a>
         <a routerLink="/materias-primas" routerLinkActive="on">Materias primas</a>
         <a routerLink="/caja" routerLinkActive="on">Caja</a>
+        <a *ngIf="auth.tieneRol('jefe_cocina', 'administrador')" routerLink="/cocina">Cocina</a>
+        <a *ngIf="auth.tieneRol('jefe_cocina', 'administrador')" routerLink="/barra">Barra</a>
         <a *ngIf="auth.tieneRol('jefe_cocina', 'administrador')" routerLink="/revision-inventario" routerLinkActive="on">
           Revisión de inventario
         </a>

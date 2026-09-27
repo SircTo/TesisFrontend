@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -27,6 +27,9 @@ import {
 
 // Última zona abierta en este dispositivo.
 const CLAVE_ZONA = 'mesas.zonaSeleccionada';
+
+// Refresco del plano para ver a tiempo las mesas con productos listos.
+const PLANO_INTERVALO_MS = 10000;
 
 @Component({
   selector: 'app-zonas-mesas',
@@ -299,13 +302,15 @@ const CLAVE_ZONA = 'mesas.zonaSeleccionada';
     `,
   ],
 })
-export class ZonasMesasComponent implements OnInit {
+export class ZonasMesasComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(ZonasMesasService);
   private readonly comandas = inject(ComandasService);
   private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
   readonly caja = inject(CajaService);
+
+  private timerPlano?: ReturnType<typeof setInterval>;
 
   readonly zonas = signal<Zona[]>([]);
 
@@ -351,6 +356,15 @@ export class ZonasMesasComponent implements OnInit {
     this.cargarZonas();
     this.cargarMesas();
     this.caja.refrescar().subscribe({ error: () => {} });
+
+    // Mientras el panel de una comanda está abierto no se refresca (lo hace al cerrarlo).
+    this.timerPlano = setInterval(() => {
+      if (!document.hidden && this.panelComandaId() === null) this.cargarMesas();
+    }, PLANO_INTERVALO_MS);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.timerPlano);
   }
 
   seleccionarZona(id: number): void {

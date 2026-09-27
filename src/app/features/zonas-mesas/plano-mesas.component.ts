@@ -63,7 +63,7 @@ interface Arrastre {
           [style.gridRow]="u.fila + 1 + ''"
           [style.fontSize.px]="celda() * 0.4"
           [style.transform]="desplazamiento(u.mesa.id)"
-          [attr.aria-label]="'Mesa ' + u.mesa.numero + ', ' + u.mesa.estado"
+          [attr.aria-label]="'Mesa ' + u.mesa.numero + ', ' + u.mesa.estado + (u.mesa.items_listos ? ', ' + u.mesa.items_listos + ' listos para retirar' : '')"
           (click)="tocar(u.mesa)"
           (pointerdown)="iniciar($event, u.mesa.id)"
           (pointermove)="arrastrar($event)"
@@ -71,6 +71,7 @@ interface Arrastre {
           (pointercancel)="arrastre.set(null)"
         >
           {{ u.mesa.numero }}
+          <span class="listos" *ngIf="u.mesa.items_listos">{{ u.mesa.items_listos }} listo{{ u.mesa.items_listos === 1 ? '' : 's' }}</span>
         </button>
       </div>
     </div>
@@ -84,6 +85,7 @@ interface Arrastre {
       .hueco { border: 1px dashed var(--color-muted-2); border-radius: var(--radius-sm); }
 
       .mesa {
+        position: relative;
         min-width: 0; padding: 0;
         display: flex; align-items: center; justify-content: center;
         border-radius: var(--radius-sm);
@@ -110,6 +112,14 @@ interface Arrastre {
       .mesa.arrastrando {
         position: relative; z-index: 2; cursor: grabbing;
         box-shadow: var(--shadow-modal);
+      }
+
+      // Aviso "listo para retirar": productos que cocina/barra ya terminaron.
+      .listos {
+        position: absolute; top: -8px; right: -8px;
+        padding: 2px 7px; border-radius: 999px;
+        background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: 0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); white-space: nowrap;
       }
     `,
   ],
