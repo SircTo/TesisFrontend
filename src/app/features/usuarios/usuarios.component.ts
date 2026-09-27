@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { UsuariosService } from './usuarios.service';
 import { EstadoUsuario, Usuario } from '../../core/models/usuario.model';
-import { Rol } from '../../core/models/rol.model';
+import { Rol, esRolEstacion } from '../../core/models/rol.model';
 import { AuthService } from '../../core/services/auth.service';
 import { EstadoToggleComponent } from '../../shared/components/estado-toggle.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
@@ -36,8 +36,8 @@ import { ToastService } from '../../shared/services/toast.service';
             <input class="ui-control" type="email" formControlName="correo" autocomplete="off" />
           </label>
           <label class="ui-field">
-            Contraseña
-            <input class="ui-control" type="password" formControlName="password" autocomplete="new-password" />
+            {{ esEstacion() ? 'PIN (4 a 6 dígitos)' : 'Contraseña' }}
+            <input class="ui-control" type="password" formControlName="password" autocomplete="new-password" [attr.inputmode]="esEstacion() ? 'numeric' : null" />
           </label>
           <label class="ui-field">
             Rol
@@ -138,6 +138,8 @@ export class UsuariosComponent implements OnInit {
     { value: 'administrador', label: 'Administrador' },
     { value: 'garzon', label: 'Garzón' },
     { value: 'jefe_cocina', label: 'Jefe de cocina' },
+    { value: 'cocina', label: 'Cocina (pantalla)' },
+    { value: 'barra', label: 'Barra (pantalla)' },
   ];
   readonly estadoOptions: SelectOption[] = [
     { value: 'activo', label: 'Activo' },
@@ -153,6 +155,8 @@ export class UsuariosComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // Los usuarios de estación usan un PIN numérico; el resto, contraseña de 6+.
+    this.form.controls.rol.valueChanges.subscribe((rol) => this.ajustarValidadorPassword(rol));
     this.cargar();
   }
 
@@ -161,8 +165,22 @@ export class UsuariosComponent implements OnInit {
       administrador: 'Administrador',
       garzon: 'Garzón',
       jefe_cocina: 'Jefe de cocina',
+      cocina: 'Cocina',
+      barra: 'Barra',
     };
     return etiquetas[rol] ?? rol;
+  }
+
+  esEstacion(): boolean {
+    return esRolEstacion(this.form.controls.rol.value);
+  }
+
+  private ajustarValidadorPassword(rol: Rol): void {
+    const control = this.form.controls.password;
+    control.setValidators(
+      esRolEstacion(rol) ? [Validators.required, Validators.pattern(/^\d{4,6}$/)] : [Validators.required, Validators.minLength(6)]
+    );
+    control.updateValueAndValidity();
   }
 
   cargar(): void {

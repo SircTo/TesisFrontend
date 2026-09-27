@@ -154,6 +154,8 @@ export class InicioComponent implements OnInit {
       administrador: 'Administrador',
       garzon: 'Garzón',
       jefe_cocina: 'Jefe de cocina',
+      cocina: 'Cocina',
+      barra: 'Barra',
     };
     return rol ? etiquetas[rol] : '';
   }

@@ -22,6 +22,10 @@ export interface ComandaItem {
   descuento_porcentaje: number | string;
   observaciones: string | null;
   entregado: boolean;
+  // Envío al que pertenece (null = aún "Por enviar") y si cocina/barra lo marcó listo.
+  envio_id: number | null;
+  envio_numero: number | null;
+  listo: boolean;
 }
 
 export interface ComandaResumen {

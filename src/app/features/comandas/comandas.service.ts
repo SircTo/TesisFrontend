@@ -69,6 +69,11 @@ export class ComandasService {
     return this.http.delete<ComandaDetallada>(`${this.base}/${id}/items/${itemId}`);
   }
 
+  // Envía a cocina/barra los productos aún no enviados (un envío nuevo).
+  enviar(id: number): Observable<ComandaDetallada> {
+    return this.http.post<ComandaDetallada>(`${this.base}/${id}/enviar`, {});
+  }
+
   cambiarEstado(id: number, estado: EstadoComanda): Observable<ComandaDetallada> {
     return this.http.patch<ComandaDetallada>(`${this.base}/${id}/estado`, { estado });
   }
