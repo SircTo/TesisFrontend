@@ -1,6 +1,18 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 
 import { AuthService } from '../core/services/auth.service';
 import { CajaService } from '../core/services/caja.service';
@@ -27,12 +39,16 @@ import { InventarioService } from '../features/inventario/inventario.service';
           <span class="ui-badge caja-badge" [class.ui-badge--muted]="!caja.abierta()">
             Caja {{ caja.abierta() ? 'abierta' : 'cerrada' }}
           </span>
-          <span class="who">{{ u.nombre }} <em>{{ u.rol }}</em></span>
-          <button type="button" class="logout" (click)="cerrarSesion()">Cerrar sesión</button>
+          <span class="who"><span class="who-nombre">{{ u.nombre }}</span> <em>{{ u.rol }}</em></span>
+          <button type="button" class="logout" (click)="cerrarSesion()">
+            <span class="logout-largo">Cerrar sesión</span><span class="logout-corto">Salir</span>
+          </button>
         </div>
       </div>
 
-      <nav class="nav">
+      <!-- Menú en una sola fila: se desplaza hacia el lado en vez de apilarse -->
+      <div class="nav-wrap" [class.fade-izq]="hayMasIzq()" [class.fade-der]="hayMasDer()">
+      <nav class="nav" #nav (scroll)="actualizarBordes()" (wheel)="desplazarConRueda($event)">
         <a routerLink="/inicio" routerLinkActive="on">Inicio</a>
         <a routerLink="/mesas" routerLinkActive="on">Zonas y mesas</a>
         <a routerLink="/inventario" routerLinkActive="on">Inventario</a>
@@ -49,6 +65,7 @@ import { InventarioService } from '../features/inventario/inventario.service';
         <a *ngIf="auth.tieneRol('administrador')" routerLink="/usuarios" routerLinkActive="on">Usuarios</a>
         <a *ngIf="auth.tieneRol('administrador')" routerLink="/tipos-cliente" routerLinkActive="on">Tipos de cliente</a>
       </nav>
+      </div>
     </header>
 
     <p class="ui-alert banner-caja no-imprimir" *ngIf="!caja.abierta()">
@@ -94,14 +111,15 @@ import { InventarioService } from '../features/inventario/inventario.service';
         box-shadow: 0 1px 0 var(--color-navy-strong), 0 6px 16px rgba(15, 23, 42, 0.12);
       }
 
+      // Alto fijo: el encabezado no crece aunque falte espacio.
       .bar {
         max-width: 1120px;
         margin: 0 auto;
-        padding: 10px 20px;
+        padding: 0 20px;
         display: flex;
         align-items: center;
         gap: 16px;
-        min-height: 60px;
+        height: 56px;
       }
 
       .brand {
@@ -110,6 +128,7 @@ import { InventarioService } from '../features/inventario/inventario.service';
         gap: 12px;
         text-decoration: none;
         color: #fff;
+        flex: none;
       }
       .brand-logo {
         display: grid;
@@ -135,11 +154,15 @@ import { InventarioService } from '../features/inventario/inventario.service';
         display: flex;
         align-items: center;
         gap: 12px;
+        min-width: 0;
       }
       .who {
         font-size: 0.85rem;
         color: rgba(255, 255, 255, 0.82);
         white-space: nowrap;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .who em {
         font-style: normal;
@@ -151,6 +174,8 @@ import { InventarioService } from '../features/inventario/inventario.service';
         margin-left: 4px;
       }
       .logout {
+        flex: none;
+        white-space: nowrap;
         min-height: 40px;
         padding: 0 14px;
         border-radius: 8px;
@@ -165,23 +190,78 @@ import { InventarioService } from '../features/inventario/inventario.service';
         background: rgba(255, 255, 255, 0.1);
       }
 
-      .nav {
+      .nav-wrap {
+        position: relative;
         max-width: 1120px;
         margin: 0 auto;
+      }
+      // Degradados en los bordes cuando quedan enlaces fuera de la vista.
+      .nav-wrap::before,
+      .nav-wrap::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 32px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+      .nav-wrap::before {
+        left: 0;
+        background: linear-gradient(to right, var(--color-navy), transparent);
+      }
+      .nav-wrap::after {
+        right: 0;
+        background: linear-gradient(to left, var(--color-navy), transparent);
+      }
+      .nav-wrap.fade-izq::before,
+      .nav-wrap.fade-der::after {
+        opacity: 1;
+      }
+
+      // Una sola fila de alto fijo que se desplaza hacia el lado.
+      .nav {
+        position: relative; // referencia de offsetLeft de los enlaces
+        height: 46px;
         padding: 0 12px;
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 2px;
         overflow-x: auto;
-        scrollbar-width: none;
+        overflow-y: hidden;
       }
+      // Barra delgada sin flechas (Chrome/Edge/Safari). Las propiedades estándar
+      // anulan estos estilos en Chrome, por eso van solo para Firefox.
       .nav::-webkit-scrollbar {
+        height: 4px;
+      }
+      .nav::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.28);
+        border-radius: 999px;
+      }
+      .nav::-webkit-scrollbar-button {
         display: none;
       }
+      @supports not selector(::-webkit-scrollbar) {
+        .nav {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+        }
+      }
+      // En pantallas táctiles se desliza con el dedo: sin barra visible.
+      @media (hover: none) {
+        .nav {
+          scrollbar-width: none;
+        }
+        .nav::-webkit-scrollbar {
+          display: none;
+        }
+      }
       .nav a {
+        flex: none;
         display: inline-flex;
         align-items: center;
-        min-height: 46px;
         padding: 0 14px;
         color: rgba(255, 255, 255, 0.74);
         text-decoration: none;
@@ -208,6 +288,8 @@ import { InventarioService } from '../features/inventario/inventario.service';
       .caja-badge {
         background: rgba(255, 255, 255, 0.18);
         color: #fff;
+        flex: none;
+        white-space: nowrap;
       }
       .caja-badge.ui-badge--muted {
         background: rgba(255, 255, 255, 0.1);
@@ -240,9 +322,32 @@ import { InventarioService } from '../features/inventario/inventario.service';
         flex: none;
       }
 
+      .logout-corto {
+        display: none;
+      }
       @media (max-width: 560px) {
-        .brand-name {
+        .bar {
+          padding: 0 12px;
+          gap: 10px;
+        }
+        .brand-name,
+        .who-nombre {
           display: none;
+        }
+        .session {
+          gap: 8px;
+        }
+        .logout {
+          min-height: 36px;
+          padding: 0 10px;
+        }
+      }
+      @media (max-width: 400px) {
+        .logout-largo {
+          display: none;
+        }
+        .logout-corto {
+          display: inline;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -253,11 +358,17 @@ import { InventarioService } from '../features/inventario/inventario.service';
     `,
   ],
 })
-export class MainLayoutComponent implements OnInit {
+export class MainLayoutComponent implements OnInit, AfterViewInit {
   readonly auth = inject(AuthService);
   readonly caja = inject(CajaService);
   private readonly inventario = inject(InventarioService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // Menú desplazable: indica si quedan enlaces ocultos a cada lado.
+  @ViewChild('nav') private nav?: ElementRef<HTMLElement>;
+  readonly hayMasIzq = signal(false);
+  readonly hayMasDer = signal(false);
 
   // Avisos de stock bajo: se piden una sola vez al cargar el layout (equivale
   // a "al iniciar sesión"), no se vuelven a pedir por navegación interna.
@@ -292,6 +403,46 @@ export class MainLayoutComponent implements OnInit {
         error: () => {},
       });
     }
+  }
+
+  ngAfterViewInit(): void {
+    // Tras cada navegación, llevar a la vista el enlace de la sección actual.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => setTimeout(() => this.mostrarEnlaceActivo()));
+    setTimeout(() => this.mostrarEnlaceActivo());
+  }
+
+  @HostListener('window:resize')
+  actualizarBordes(): void {
+    const el = this.nav?.nativeElement;
+    if (!el) return;
+    this.hayMasIzq.set(el.scrollLeft > 1);
+    this.hayMasDer.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }
+
+  // Con mouse, la rueda vertical desplaza el menú hacia el lado.
+  desplazarConRueda(ev: WheelEvent): void {
+    const el = this.nav?.nativeElement;
+    if (!el || el.scrollWidth <= el.clientWidth || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    ev.preventDefault();
+    el.scrollLeft += ev.deltaY;
+  }
+
+  private mostrarEnlaceActivo(): void {
+    const el = this.nav?.nativeElement;
+    const activo = el?.querySelector<HTMLElement>('a.on');
+    if (el && activo) {
+      // Solo desplazamiento horizontal dentro del menú (sin mover la página).
+      const izq = activo.offsetLeft;
+      if (izq < el.scrollLeft || izq + activo.offsetWidth > el.scrollLeft + el.clientWidth) {
+        el.scrollLeft = izq - (el.clientWidth - activo.offsetWidth) / 2;
+      }
+    }
+    this.actualizarBordes();
   }
 
   cerrarSesion(): void {
