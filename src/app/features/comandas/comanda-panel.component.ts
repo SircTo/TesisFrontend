@@ -190,7 +190,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         <button
           class="ui-btn ui-btn--danger"
           type="button"
-          *ngIf="esAdmin() && activa(c)"
+          *ngIf="esAdmin() && editable(c)"
           [disabled]="accionEnCurso() !== null"
           (click)="anular()"
         >
@@ -416,10 +416,6 @@ export class ComandaPanelComponent implements OnInit {
 
   esAdmin(): boolean {
     return this.auth.tieneRol('administrador');
-  }
-
-  activa(c: ComandaDetallada): boolean {
-    return c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada';
   }
 
   editable(c: ComandaDetallada): boolean {
