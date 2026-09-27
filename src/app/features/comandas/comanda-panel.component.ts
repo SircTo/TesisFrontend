@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -6,7 +6,7 @@ import { ComandasService } from './comandas.service';
 import { VentasService } from '../ventas/ventas.service';
 import { InventarioService } from '../inventario/inventario.service';
 import { TiposClienteService } from '../tipos-cliente/tipos-cliente.service';
-import { ComandaDetallada, ComandaItem, EstadoComanda } from '../../core/models/comanda.model';
+import { ComandaDetallada, ComandaItem } from '../../core/models/comanda.model';
 import { Producto } from '../../core/models/producto.model';
 import { Categoria } from '../../core/models/categoria.model';
 import { TipoCliente } from '../../core/models/tipo-cliente.model';
@@ -16,6 +16,7 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
 import { redondearPorcentaje } from '../../shared/pipes/porcentaje.pipe';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { agruparPorEnvio, estadoItem } from './comanda.util';
 
 /**
  * Panel de gestión de una comanda (se abre al tocar una mesa).
@@ -39,7 +40,7 @@ import { ToastService } from '../../shared/services/toast.service';
       <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
       <!-- Catálogo: elegir productos tocándolos (solo comanda abierta) -->
-      <div class="catalogo" *ngIf="c.estado === 'abierta'">
+      <div class="catalogo" *ngIf="editable(c)">
         <div class="buscar">
           <input
             class="ui-control"
@@ -85,57 +86,63 @@ import { ToastService } from '../../shared/services/toast.service';
         </p>
       </div>
 
-      <!-- Productos de la comanda -->
-      <div class="items-scroll">
-        <table class="ui-table">
-          <thead>
-            <tr>
-              <th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th>
-              <th *ngIf="c.estado === 'abierta'"></th>
-              <th *ngIf="c.estado === 'en_preparacion'">Entrega</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let it of c.items" [class.busy]="procesandoItemId() === it.id">
-            <td>{{ it.producto_nombre }}</td>
-            <td>
-              <div class="qty" *ngIf="c.estado === 'abierta'; else soloCant">
-                <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
-                <span class="qval">{{ it.cantidad }}</span>
-                <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
-              </div>
-              <ng-template #soloCant>{{ it.cantidad }}</ng-template>
-            </td>
-            <td class="mono">{{ it.precio_unitario | clp }}</td>
-            <td class="mono">{{ subtotalItem(it) | clp }}</td>
-            <td *ngIf="c.estado === 'abierta'">
-              <button
-                type="button"
-                class="ui-btn ui-btn--danger ui-btn--sm"
-                [disabled]="procesandoItemId() !== null"
-                aria-label="Quitar producto"
-                (click)="quitarItem(it.id)"
-              >
-                ×
-              </button>
-            </td>
-            <td *ngIf="c.estado === 'en_preparacion'">
-              <button
-                type="button"
-                class="ui-btn ui-btn--secondary ui-btn--sm"
-                *ngIf="!it.entregado"
-                [disabled]="procesandoItemId() !== null"
-                (click)="entregarItem(it.id)"
-              >
-                Entregar
-              </button>
-              <span class="ui-badge" *ngIf="it.entregado">Entregado</span>
-            </td>
-          </tr>
-          <tr *ngIf="c.items.length === 0"><td colspan="5">Aún no hay productos.</td></tr>
-        </tbody>
-        </table>
-      </div>
+      <!-- Productos: primero lo que falta enviar, luego cada envío con su estado -->
+      <ng-container *ngIf="grupos() as g">
+        <ng-container *ngIf="g.porEnviar.length > 0">
+          <h4 class="gt">Por enviar</h4>
+          <div class="items-scroll">
+            <table class="ui-table">
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let it of g.porEnviar" [class.busy]="procesandoItemId() === it.id">
+                  <td>{{ it.producto_nombre }}</td>
+                  <td>
+                    <div class="qty">
+                      <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
+                      <span class="qval">{{ it.cantidad }}</span>
+                      <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
+                    </div>
+                  </td>
+                  <td class="mono">{{ subtotalItem(it) | clp }}</td>
+                  <td>
+                    <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [disabled]="procesandoItemId() !== null" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+
+        <ng-container *ngFor="let e of g.envios">
+          <h4 class="gt">Envío {{ e.numero }}</h4>
+          <div class="items-scroll">
+            <table class="ui-table">
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th>Estado</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let it of e.items" [class.busy]="procesandoItemId() === it.id">
+                  <td>{{ it.producto_nombre }}</td>
+                  <td>{{ it.cantidad }}</td>
+                  <td class="mono">{{ subtotalItem(it) | clp }}</td>
+                  <td><span class="ui-badge est-item" [ngClass]="estado(it)">{{ etiquetaEstado(it) }}</span></td>
+                  <td>
+                    <button
+                      type="button"
+                      class="ui-btn ui-btn--secondary ui-btn--sm"
+                      *ngIf="c.estado === 'en_preparacion' && !it.entregado"
+                      [disabled]="procesandoItemId() !== null"
+                      (click)="entregarItem(it.id)"
+                    >
+                      Entregar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+
+        <p class="empty" *ngIf="c.items.length === 0">Aún no hay productos.</p>
+      </ng-container>
 
       <label class="ui-field tc" *ngIf="c.estado === 'abierta'">
         Tipo de cliente
@@ -156,18 +163,18 @@ import { ToastService } from '../../shared/services/toast.service';
         <button
           class="ui-btn ui-btn--primary"
           type="button"
-          *ngIf="c.estado === 'abierta'"
+          *ngIf="editable(c) && grupos().porEnviar.length > 0"
           [disabled]="accionEnCurso() !== null"
-          (click)="cambiarEstado('en_preparacion')"
+          (click)="enviar()"
         >
-          {{ accionEnCurso() === 'confirmar' ? 'Enviando…' : 'Confirmar (enviar a cocina)' }}
+          {{ accionEnCurso() === 'enviar' ? 'Enviando…' : 'Enviar (' + grupos().porEnviar.length + ')' }}
         </button>
         <button
-          class="ui-btn ui-btn--primary"
+          class="ui-btn ui-btn--secondary"
           type="button"
-          *ngIf="c.estado === 'en_preparacion'"
+          *ngIf="c.estado === 'en_preparacion' && grupos().porEnviar.length === 0"
           [disabled]="accionEnCurso() !== null"
-          (click)="cambiarEstado('entregada')"
+          (click)="marcarEntregada()"
         >
           {{ accionEnCurso() === 'entregar' ? 'Marcando…' : 'Marcar entregada' }}
         </button>
@@ -300,6 +307,10 @@ import { ToastService } from '../../shared/services/toast.service';
       .items-scroll { max-height: min(280px, 34vh); overflow-y: auto; margin-bottom: 12px; }
       .items-scroll thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
       .items-scroll tbody tr.busy { opacity: 0.55; }
+      .gt { margin: 14px 0 6px; font-size: 0.85rem; font-weight: 700; color: var(--color-ink-2); text-transform: uppercase; letter-spacing: 0.03em; }
+      .est-item.pendiente { background: var(--color-canvas); color: var(--color-muted); }
+      .est-item.listo { background: #dcfce7; color: #166534; }
+      .est-item.entregado { background: var(--color-occupied); color: var(--color-navy); }
 
       .qty { display: inline-flex; align-items: center; gap: 8px; }
       .qbtn {
@@ -370,7 +381,7 @@ export class ComandaPanelComponent implements OnInit {
   // Feedback de acciones en curso: deshabilitan controles y evitan doble clic.
   readonly agregandoId = signal<number | null>(null);
   readonly procesandoItemId = signal<number | null>(null);
-  readonly accionEnCurso = signal<'confirmar' | 'entregar' | 'cuenta' | 'anular' | null>(null);
+  readonly accionEnCurso = signal<'enviar' | 'entregar' | 'cuenta' | 'anular' | null>(null);
   readonly cobrando = signal(false);
 
   // Propina por porcentaje (10/20/30% o uno escrito a mano); también editable como monto.
@@ -401,12 +412,27 @@ export class ComandaPanelComponent implements OnInit {
     this.tiposService.listar().subscribe({ next: (l) => this.tipos.set(l), error: () => {} });
   }
 
+  readonly grupos = computed(() => agruparPorEnvio(this.sel()?.items ?? []));
+
   esAdmin(): boolean {
     return this.auth.tieneRol('administrador');
   }
 
   activa(c: ComandaDetallada): boolean {
     return c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada';
+  }
+
+  editable(c: ComandaDetallada): boolean {
+    return c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada';
+  }
+
+  estado(it: ComandaItem) {
+    return estadoItem(it);
+  }
+
+  etiquetaEstado(it: ComandaItem): string {
+    const e = estadoItem(it);
+    return e === 'pendiente' ? 'En preparación' : e === 'listo' ? 'Listo para retirar' : 'Entregado';
   }
 
   productosFiltrados(): Producto[] {
@@ -581,15 +607,32 @@ export class ComandaPanelComponent implements OnInit {
     });
   }
 
-  cambiarEstado(estado: 'en_preparacion' | 'entregada'): void {
+  enviar(): void {
     if (this.accionEnCurso()) return;
     this.error.set(null);
-    this.accionEnCurso.set(estado === 'en_preparacion' ? 'confirmar' : 'entregar');
-    this.service.cambiarEstado(this.comandaId, estado as EstadoComanda).subscribe({
+    this.accionEnCurso.set('enviar');
+    this.service.enviar(this.comandaId).subscribe({
       next: (c) => {
         this.tras(c);
         this.accionEnCurso.set(null);
-        this.toastService.exito(estado === 'en_preparacion' ? 'Comanda enviada a cocina.' : 'Comanda marcada como entregada.');
+        this.toastService.exito('Pedido enviado a cocina y barra.');
+      },
+      error: (err) => {
+        this.accionEnCurso.set(null);
+        this.error.set(err?.error?.message ?? 'No se pudo enviar el pedido.');
+      },
+    });
+  }
+
+  marcarEntregada(): void {
+    if (this.accionEnCurso()) return;
+    this.error.set(null);
+    this.accionEnCurso.set('entregar');
+    this.service.cambiarEstado(this.comandaId, 'entregada').subscribe({
+      next: (c) => {
+        this.tras(c);
+        this.accionEnCurso.set(null);
+        this.toastService.exito('Comanda marcada como entregada.');
       },
       error: (err) => {
         this.accionEnCurso.set(null);
