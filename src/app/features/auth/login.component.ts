@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
+import { rutaInicial } from '../../core/models/rol.model';
 
 @Component({
   selector: 'app-login',
@@ -27,7 +28,7 @@ import { AuthService } from '../../core/services/auth.service';
           <input class="ui-control" type="email" formControlName="correo" autocomplete="username" />
         </label>
         <label class="ui-field">
-          Contraseña
+          Contraseña o PIN
           <input class="ui-control" type="password" formControlName="password" autocomplete="current-password" />
         </label>
 
@@ -121,7 +122,7 @@ export class LoginComponent {
   constructor() {
     // Si ya hay sesión, no tiene sentido mostrar el login.
     if (this.auth.autenticado()) {
-      this.router.navigate(['/inicio']);
+      this.router.navigate([rutaInicial(this.auth.usuario()?.rol)]);
     }
   }
 
@@ -134,7 +135,7 @@ export class LoginComponent {
     this.error.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/inicio']),
+      next: (res) => this.router.navigate([rutaInicial(res.usuario.rol)]),
       error: (err) => {
         this.error.set(err?.error?.message ?? 'No se pudo iniciar sesión.');
         this.cargando.set(false);

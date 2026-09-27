@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, rolGuard } from './core/guards/auth.guard';
+import { authGuard, noEstacionGuard, rolGuard } from './core/guards/auth.guard';
 import { MainLayoutComponent } from './layout/main-layout.component';
 
 export const routes: Routes = [
@@ -10,11 +10,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
 
+  // Pantallas KDS a pantalla completa (sin el layout principal).
+  {
+    path: 'cocina',
+    canActivate: [rolGuard('cocina', 'jefe_cocina', 'administrador')],
+    data: { area: 'cocina' },
+    loadComponent: () => import('./features/kds/kds.component').then((m) => m.KdsComponent),
+  },
+  {
+    path: 'barra',
+    canActivate: [rolGuard('barra', 'jefe_cocina', 'administrador')],
+    data: { area: 'barra' },
+    loadComponent: () => import('./features/kds/kds.component').then((m) => m.KdsComponent),
+  },
+
   // Rutas protegidas: requieren sesión y se muestran dentro del layout principal.
   {
     path: '',
     component: MainLayoutComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, noEstacionGuard],
     children: [
       {
         path: 'inicio',
