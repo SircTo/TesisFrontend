@@ -102,7 +102,7 @@ function leerSonido(): boolean {
       .aviso--error { background: var(--color-danger-bg); color: var(--color-danger-strong); }
       .vacio { color: var(--color-muted); text-align: center; padding: 40px 0; font-size: 1.1rem; }
 
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: start; }
       .ticket {
         background: var(--color-surface); border: 1px solid var(--color-border); border-top: 6px solid var(--color-navy);
         border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px;
@@ -162,6 +162,7 @@ export class KdsComponent implements OnInit, OnDestroy {
   readonly ahora = signal(Date.now());
 
   private idsAnteriores: number[] | null = null;
+  private ultimaSolicitud = 0;
   private timerDatos?: ReturnType<typeof setInterval>;
   private timerReloj?: ReturnType<typeof setInterval>;
   private audio?: AudioContext;
@@ -208,8 +209,10 @@ export class KdsComponent implements OnInit, OnDestroy {
   }
 
   cargar(): void {
+    const n = ++this.ultimaSolicitud;
     this.service.listar(this.area).subscribe({
       next: (estado) => {
+        if (n !== this.ultimaSolicitud) return; // Respuesta obsoleta: llegó tarde otra más nueva.
         const ids = estado.pendientes.map((p) => p.envio_id);
         // La primera carga no suena: solo los envíos que llegan después.
         if (this.idsAnteriores !== null && enviosNuevos(this.idsAnteriores, ids).length > 0) this.sonar();
@@ -221,6 +224,7 @@ export class KdsComponent implements OnInit, OnDestroy {
         this.ahora.set(Date.now());
       },
       error: (err) => {
+        if (n !== this.ultimaSolicitud) return; // Respuesta obsoleta: llegó tarde otra más nueva.
         // Un 401 lo maneja el interceptor (vuelve al login); el resto es falta de red.
         if (err?.status !== 401) this.sinConexion.set(true);
       },
