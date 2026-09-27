@@ -13,7 +13,17 @@ import { ComandaPanelComponent } from '../comandas/comanda-panel.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { PlanoMesasComponent } from './plano-mesas.component';
-import { Celda, MesaUbicada, aPosiciones, moverMesa, recortar, sincronizarEdicion, ubicarMesas } from './plano.util';
+import {
+  Celda,
+  MesaUbicada,
+  aPosiciones,
+  mesasDelPlano,
+  moverMesa,
+  recortar,
+  sincronizarEdicion,
+  ubicarMesas,
+  zonasDelPlano,
+} from './plano.util';
 
 // Última zona abierta en este dispositivo.
 const CLAVE_ZONA = 'mesas.zonaSeleccionada';
@@ -30,22 +40,26 @@ const CLAVE_ZONA = 'mesas.zonaSeleccionada';
     <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
 
     <div class="barra">
-      <div class="tabs" role="tablist" *ngIf="zonasActivas().length > 0">
+      <div class="tabs" role="tablist" *ngIf="zonasPlano().length > 0">
         <button
           type="button"
           role="tab"
           class="tab"
-          *ngFor="let z of zonasActivas()"
+          *ngFor="let z of zonasPlano()"
           [class.on]="zonaSel() === z.id"
           [attr.aria-selected]="zonaSel() === z.id"
           [disabled]="editando()"
           (click)="seleccionarZona(z.id)"
         >
           {{ z.nombre }}
+          <span class="inactiva" *ngIf="z.estado !== 'activo'">(inactiva)</span>
           <span class="contador" *ngIf="abiertasEn(z.id) > 0">{{ abiertasEn(z.id) }}</span>
         </button>
       </div>
-      <div class="acciones-plano" *ngIf="auth.tieneRol('administrador') && (editando() || mesasZona().length > 0)">
+      <div
+        class="acciones-plano"
+        *ngIf="auth.tieneRol('administrador') && zonaActual()?.estado === 'activo' && (editando() || mesasZona().length > 0)"
+      >
         <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" *ngIf="!editando()" (click)="entrarEdicion()">
           Editar plano
         </button>
@@ -70,7 +84,7 @@ const CLAVE_ZONA = 'mesas.zonaSeleccionada';
         (moverMesa)="onMoverMesa($event)"
       ></app-plano-mesas>
       <p class="empty" *ngIf="zonaSel() !== null && ubicadas().length === 0">No hay mesas en esta zona.</p>
-      <p class="empty" *ngIf="zonasActivas().length === 0">No hay zonas activas.</p>
+      <p class="empty" *ngIf="zonasPlano().length === 0">No hay zonas activas.</p>
     </div>
 
     <div class="legend">
@@ -211,6 +225,7 @@ const CLAVE_ZONA = 'mesas.zonaSeleccionada';
         background: var(--color-navy); color: #fff; font-size: 0.75rem; font-weight: 700;
       }
       .tab.on .contador { background: #fff; color: var(--color-navy); }
+      .inactiva { font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
       .acciones-plano { display: flex; gap: 8px; }
       .ayuda { margin: 0 0 10px; font-size: 0.85rem; color: var(--color-muted); }
       .empty { color: var(--color-muted); font-size: 0.9rem; margin: 8px 2px 0; }
@@ -306,8 +321,9 @@ export class ZonasMesasComponent implements OnInit {
   readonly edicion = signal<MesaUbicada[]>([]);
   readonly guardandoPlano = signal(false);
 
-  readonly zonasActivas = computed(() => this.zonas().filter((z) => z.estado === 'activo'));
-  readonly mesasZona = computed(() => this.mesas().filter((m) => m.activa && m.zona_id === this.zonaSel()));
+  readonly zonasPlano = computed(() => zonasDelPlano(this.zonas(), this.mesas()));
+  readonly zonaActual = computed(() => this.zonasPlano().find((z) => z.id === this.zonaSel()));
+  readonly mesasZona = computed(() => mesasDelPlano(this.zonaActual(), this.mesas()));
   readonly ubicadas = computed(() => (this.editando() ? this.edicion() : ubicarMesas(this.mesasZona())));
 
   // Panel de comanda (bottom sheet)
@@ -347,11 +363,12 @@ export class ZonasMesasComponent implements OnInit {
     }
   }
 
-  // Mantiene la zona actual si sigue activa; si no, la recordada o la primera.
+  // Mantiene la zona actual si sigue en el plano; si no, la recordada o la primera.
   private elegirZonaInicial(): void {
-    const activas = this.zonasActivas();
-    if (activas.some((z) => z.id === this.zonaSel())) return;
     // La zona en edición dejó de estar activa: no hay plano que guardar.
+    if (this.editando() && this.zonaActual()?.estado !== 'activo') this.editando.set(false);
+    const activas = this.zonasPlano();
+    if (activas.some((z) => z.id === this.zonaSel())) return;
     this.editando.set(false);
     let guardada: number | null = null;
     try {
@@ -487,6 +504,8 @@ export class ZonasMesasComponent implements OnInit {
     this.service.listarMesas().subscribe({
       next: (lista) => {
         this.mesas.set(lista);
+        // Las zonas inactivas aparecen o desaparecen según tengan mesas en uso.
+        this.elegirZonaInicial();
         // Si se recargan las mesas mientras se edita, la copia de edición se pone al día.
         if (this.editando()) {
           if (this.mesasZona().length === 0) this.editando.set(false);

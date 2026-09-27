@@ -1,4 +1,5 @@
 import { Mesa } from '../../core/models/mesa.model';
+import { Zona } from '../../core/models/zona.model';
 import {
   CELDA_MAX,
   CELDA_MIN,
@@ -7,11 +8,13 @@ import {
   aPosiciones,
   celdaMasCercana,
   dimensiones,
+  mesasDelPlano,
   moverMesa,
   recortar,
   sincronizarEdicion,
   tamanoCelda,
   ubicarMesas,
+  zonasDelPlano,
 } from './plano.util';
 
 const mesa = (id: number, numero: number, pos: [number, number] | null = null): Mesa => ({
@@ -156,6 +159,41 @@ describe('plano.util', () => {
       expect(celdaDe(u, 1)).toEqual([3, 2]);
       expect(u.find((x) => x.mesa.id === 1)!.mesa.estado).toBe('ocupada');
       expect(celdaDe(u, 3)).toEqual([0, 0]);
+    });
+  });
+
+  describe('zonas inactivas con mesas en uso', () => {
+    const zona = (id: number, estado: 'activo' | 'inactivo'): Zona => ({ id, nombre: `Z${id}`, estado });
+    const en = (id: number, zonaId: number, estado: Mesa['estado'], activa = true): Mesa => ({
+      ...mesa(id, id),
+      zona_id: zonaId,
+      estado,
+      activa,
+    });
+
+    it('zonasDelPlano incluye las inactivas solo si tienen mesas ocupadas o pagando', () => {
+      const zonas = [zona(1, 'inactivo'), zona(2, 'activo'), zona(3, 'inactivo')];
+      const mesas = [en(1, 1, 'ocupada'), en(2, 3, 'libre'), en(3, 2, 'libre')];
+      expect(zonasDelPlano(zonas, mesas).map((z) => z.id)).toEqual([1, 2]);
+    });
+
+    it('zonasDelPlano considera en uso una mesa pagando aunque esté desactivada', () => {
+      const zonas = [zona(1, 'inactivo')];
+      expect(zonasDelPlano(zonas, [en(1, 1, 'pagando', false)]).map((z) => z.id)).toEqual([1]);
+    });
+
+    it('mesasDelPlano muestra las mesas activas de una zona activa', () => {
+      const mesas = [en(1, 2, 'libre'), en(2, 2, 'ocupada'), en(3, 2, 'libre', false), en(4, 9, 'libre')];
+      expect(mesasDelPlano(zona(2, 'activo'), mesas).map((m) => m.id)).toEqual([1, 2]);
+    });
+
+    it('mesasDelPlano muestra solo las mesas en uso de una zona inactiva', () => {
+      const mesas = [en(1, 1, 'ocupada'), en(2, 1, 'libre'), en(3, 1, 'pagando', false)];
+      expect(mesasDelPlano(zona(1, 'inactivo'), mesas).map((m) => m.id)).toEqual([1, 3]);
+    });
+
+    it('mesasDelPlano devuelve vacío sin zona', () => {
+      expect(mesasDelPlano(undefined, [en(1, 1, 'ocupada')])).toEqual([]);
     });
   });
 

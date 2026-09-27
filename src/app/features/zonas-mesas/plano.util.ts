@@ -1,4 +1,5 @@
 import { Mesa } from '../../core/models/mesa.model';
+import { Zona } from '../../core/models/zona.model';
 
 // Cálculos del plano de mesas (cuadrícula de celdas enteras). Funciones puras:
 // no tocan el DOM ni modifican los arreglos que reciben.
@@ -115,6 +116,22 @@ export function sincronizarEdicion(edicion: MesaUbicada[], mesas: Mesa[]): MesaU
       return { ...m, pos_col: u ? u.col : null, pos_fila: u ? u.fila : null };
     })
   );
+}
+
+const enUso = (m: Mesa) => m.estado !== 'libre';
+
+// Zonas con pestaña en el plano: las activas y las inactivas que aún tienen
+// mesas ocupadas o pagando, para que ninguna comanda abierta quede fuera de alcance.
+export function zonasDelPlano(zonas: Zona[], mesas: Mesa[]): Zona[] {
+  return zonas.filter((z) => z.estado === 'activo' || mesas.some((m) => m.zona_id === z.id && enUso(m)));
+}
+
+// Mesas que se dibujan en el plano de la zona. En una zona inactiva solo las que
+// están en uso (no se deben abrir comandas nuevas en ella).
+export function mesasDelPlano(zona: Zona | undefined, mesas: Mesa[]): Mesa[] {
+  if (!zona) return [];
+  const deZona = mesas.filter((m) => m.zona_id === zona.id);
+  return zona.estado === 'activo' ? deZona.filter((m) => m.activa) : deZona.filter(enUso);
 }
 
 export function aPosiciones(ubicadas: MesaUbicada[]): PosicionMesa[] {
