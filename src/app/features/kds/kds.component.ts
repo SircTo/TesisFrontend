@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { esRolEstacion } from '../../core/models/rol.model';
 import { AreaKds, KdsEnvio, KdsReciente, KdsService } from './kds.service';
-import { KDS_INTERVALO_MS, colorEspera, enviosNuevos, minutosDesde } from './kds.util';
+import { KDS_INTERVALO_MS, colorEspera, enviosNuevos, errorDeCarga, minutosDesde } from './kds.util';
 
 const CLAVE_SONIDO = 'kds.sonido';
 
@@ -224,7 +224,9 @@ export class KdsComponent implements OnInit, OnDestroy {
     return r.id;
   }
 
-  cargar(): void {
+  // conservarMensaje: la recarga inmediata tras un error de acción no borra ese
+  // error; lo borra la siguiente carga exitosa del sondeo.
+  cargar(conservarMensaje = false): void {
     const n = ++this.ultimaSolicitud;
     this.service.listar(this.area).subscribe({
       next: (estado) => {
@@ -236,13 +238,16 @@ export class KdsComponent implements OnInit, OnDestroy {
         this.pendientes.set(estado.pendientes);
         this.recientes.set(estado.recientes);
         this.sinConexion.set(false);
+        if (!conservarMensaje) this.mensaje.set(null);
         this.cargado.set(true);
         this.ahora.set(Date.now());
       },
       error: (err) => {
         if (n !== this.ultimaSolicitud) return; // Respuesta obsoleta: llegó tarde otra más nueva.
-        // Un 401 lo maneja el interceptor (vuelve al login); el resto es falta de red.
-        if (err?.status !== 401) this.sinConexion.set(true);
+        const r = errorDeCarga(err);
+        if (!r) return;
+        this.sinConexion.set(r.sinConexion);
+        if (r.mensaje) this.mensaje.set(r.mensaje);
       },
     });
   }
@@ -272,7 +277,7 @@ export class KdsComponent implements OnInit, OnDestroy {
         this.procesando.set(false);
         if (err?.status === 0) this.sinConexion.set(true);
         else this.mensaje.set(err?.error?.message ?? 'No se pudo actualizar el pedido.');
-        this.cargar();
+        this.cargar(true);
       },
     });
   }

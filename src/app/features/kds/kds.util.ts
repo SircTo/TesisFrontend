@@ -22,3 +22,15 @@ export function enviosNuevos(anteriores: number[], actuales: number[]): number[]
   const vistos = new Set(anteriores);
   return actuales.filter((id) => !vistos.has(id));
 }
+
+// Qué mostrar cuando falla la carga de pedidos. null = nada (el 401 lo maneja el
+// interceptor volviendo al login). Solo status 0 (o sin status) es falta de red;
+// cualquier otra respuesta del servidor muestra su mensaje.
+export function errorDeCarga(
+  err: { status?: number; error?: { message?: string } | null } | null | undefined
+): { sinConexion: boolean; mensaje: string | null } | null {
+  const status = err?.status;
+  if (status === 401) return null;
+  if (!status) return { sinConexion: true, mensaje: null };
+  return { sinConexion: false, mensaje: err?.error?.message ?? 'No se pudieron cargar los pedidos.' };
+}

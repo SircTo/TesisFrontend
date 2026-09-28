@@ -1,4 +1,4 @@
-import { ESPERA_AMBAR_MIN, ESPERA_ROJA_MIN, colorEspera, enviosNuevos, minutosDesde } from './kds.util';
+import { ESPERA_AMBAR_MIN, ESPERA_ROJA_MIN, colorEspera, enviosNuevos, errorDeCarga, minutosDesde } from './kds.util';
 
 describe('kds.util', () => {
   const base = Date.parse('2026-09-27T20:00:00Z');
@@ -19,5 +19,19 @@ describe('kds.util', () => {
   it('enviosNuevos devuelve solo los que no estaban', () => {
     expect(enviosNuevos([1, 2], [2, 3, 4])).toEqual([3, 4]);
     expect(enviosNuevos([1, 2], [1])).toEqual([]);
+  });
+
+  it('errorDeCarga: sin red es "sin conexión"; el 401 lo maneja el interceptor', () => {
+    expect(errorDeCarga({ status: 0 })).toEqual({ sinConexion: true, mensaje: null });
+    expect(errorDeCarga(undefined)).toEqual({ sinConexion: true, mensaje: null });
+    expect(errorDeCarga({ status: 401 })).toBeNull();
+  });
+
+  it('errorDeCarga: otros errores muestran el mensaje del servidor', () => {
+    expect(errorDeCarga({ status: 403, error: { message: 'Esta cuenta solo puede usar la pantalla de su estación.' } })).toEqual({
+      sinConexion: false,
+      mensaje: 'Esta cuenta solo puede usar la pantalla de su estación.',
+    });
+    expect(errorDeCarga({ status: 500 })).toEqual({ sinConexion: false, mensaje: 'No se pudieron cargar los pedidos.' });
   });
 });
