@@ -388,7 +388,9 @@ export class ComandaPanelComponent implements OnInit {
   readonly propinaPcts = [10, 20, 30];
   readonly propinaPorcentaje = signal<number | null>(10);
   readonly propinaManual = signal(false);
-  private propinaInicializada = false;
+  // Total de la comanda sobre el que se calcularon la propina y el Pago 1
+  // (null = el cobro aún no se preparó para la entrega actual).
+  private totalCobroCalculado: number | null = null;
 
   readonly tipoPagoOptions: SelectOption[] = [
     { value: 'efectivo', label: 'Efectivo' },
@@ -484,12 +486,20 @@ export class ComandaPanelComponent implements OnInit {
     this.cambiado.emit();
   }
 
-  // Al llegar a "entregada" por primera vez, deja la propina en 10% y, si hay un solo
-  // pago, le asigna de inmediato el monto total a pagar (no hace falta elegir nada).
+  // Al llegar a "entregada" deja la propina en su porcentaje (10% la primera vez) y, si
+  // hay un solo pago, le asigna de inmediato el monto total a pagar. Se vuelve a calcular
+  // si la comanda sale de "entregada" (segunda ronda) y regresa, o si cambia su total:
+  // así el cobro nunca queda armado sobre un total viejo.
   private inicializarCobroSiCorresponde(c: ComandaDetallada): void {
-    if (c.estado !== 'entregada' || this.propinaInicializada) return;
-    this.propinaInicializada = true;
-    this.elegirPropinaPct(this.propinaPorcentaje() ?? 10);
+    if (c.estado !== 'entregada') {
+      this.totalCobroCalculado = null;
+      return;
+    }
+    if (this.totalCobroCalculado === c.resumen.total) return;
+    this.totalCobroCalculado = c.resumen.total;
+    if (!this.propinaManual()) this.elegirPropinaPct(this.propinaPorcentaje() ?? 10);
+    this.sincronizarPagoUnico();
+    this.recalcular();
   }
 
   // Ordenados de menor a mayor descuento; el de 0% ("General") es el que va por defecto.
