@@ -34,8 +34,8 @@ function leerSonido(): boolean {
           <span class="cuenta">{{ pendientes().length }} pendiente(s)</span>
         </div>
         <div class="acc">
-          <button type="button" class="tb" [class.on]="sonidoActivo()" (click)="alternarSonido()">
-            {{ sonidoActivo() ? 'Sonido activado' : 'Activar sonido' }}
+          <button type="button" class="tb" data-sonido [class.on]="sonidoActivo() && !audioBloqueado()" (click)="alternarSonido()">
+            {{ sonidoActivo() && !audioBloqueado() ? 'Sonido activado' : 'Activar sonido' }}
           </button>
           <a class="tb" *ngIf="!esEstacion" routerLink="/inicio">Volver</a>
           <button type="button" class="tb" (click)="salir()">Salir</button>
@@ -159,6 +159,9 @@ export class KdsComponent implements OnInit, OnDestroy {
   readonly procesando = signal(false);
   readonly verRecientes = signal(false);
   readonly sonidoActivo = signal(leerSonido());
+  // El navegador deja el audio suspendido hasta que el usuario toca la pantalla
+  // (p. ej. tras recargar); mientras tanto el botón invita a activarlo.
+  readonly audioBloqueado = signal(false);
   readonly ahora = signal(Date.now());
 
   private idsAnteriores: number[] | null = null;
@@ -176,18 +179,31 @@ export class KdsComponent implements OnInit, OnDestroy {
     }
   };
 
+  // Cualquier toque en la pantalla desbloquea el audio. El botón de sonido se
+  // excluye porque su propio click ya lo maneja (evita que lo apague al activarlo).
+  private readonly alTocar = (ev: PointerEvent) => {
+    if (!this.sonidoActivo()) return;
+    if ((ev.target as Element | null)?.closest?.('[data-sonido]')) return;
+    this.reanudarAudio();
+  };
+
   ngOnInit(): void {
     this.cargar();
     this.timerDatos = setInterval(() => this.cargar(), KDS_INTERVALO_MS);
     this.timerReloj = setInterval(() => this.ahora.set(Date.now()), 15000);
     document.addEventListener('visibilitychange', this.alCambiarVisibilidad);
+    document.addEventListener('pointerdown', this.alTocar);
     this.pedirPantallaEncendida();
+    // Con el sonido guardado como activo, crear ya el contexto para saber si el
+    // navegador lo dejó suspendido y mostrar "Activar sonido" en ese caso.
+    if (this.sonidoActivo()) this.obtenerAudio();
   }
 
   ngOnDestroy(): void {
     clearInterval(this.timerDatos);
     clearInterval(this.timerReloj);
     document.removeEventListener('visibilitychange', this.alCambiarVisibilidad);
+    document.removeEventListener('pointerdown', this.alTocar);
     this.wakeLock?.release().catch(() => {});
     this.audio?.close().catch(() => {});
   }
@@ -262,6 +278,12 @@ export class KdsComponent implements OnInit, OnDestroy {
   }
 
   alternarSonido(): void {
+    // Sonido ya elegido pero bloqueado por el navegador: este toque solo lo desbloquea.
+    if (this.sonidoActivo() && this.audioBloqueado()) {
+      this.reanudarAudio();
+      this.sonar();
+      return;
+    }
     const activo = !this.sonidoActivo();
     this.sonidoActivo.set(activo);
     try {
@@ -271,24 +293,41 @@ export class KdsComponent implements OnInit, OnDestroy {
     }
     if (activo) {
       // El toque del usuario habilita el audio en el navegador; suena una vez de prueba.
-      this.obtenerAudio()?.resume().catch(() => {});
+      this.reanudarAudio();
       this.sonar();
     }
   }
 
   private obtenerAudio(): AudioContext | undefined {
-    try {
-      this.audio ??= new AudioContext();
-    } catch {
-      this.audio = undefined;
+    if (!this.audio) {
+      try {
+        const ctx = new AudioContext();
+        ctx.onstatechange = () => this.audioBloqueado.set(ctx.state === 'suspended');
+        this.audio = ctx;
+        this.audioBloqueado.set(ctx.state === 'suspended');
+      } catch {
+        this.audio = undefined;
+      }
     }
     return this.audio;
+  }
+
+  private reanudarAudio(): void {
+    const ctx = this.obtenerAudio();
+    if (!ctx || ctx.state !== 'suspended') return;
+    ctx
+      .resume()
+      .then(() => this.audioBloqueado.set(ctx.state === 'suspended'))
+      .catch(() => {});
   }
 
   private sonar(): void {
     if (!this.sonidoActivo()) return;
     const ctx = this.obtenerAudio();
     if (!ctx) return;
+    // Si quedó suspendido (recarga sin toques), se intenta reanudar; si el
+    // navegador aún no lo permite, el botón sigue mostrando "Activar sonido".
+    if (ctx.state === 'suspended') this.reanudarAudio();
     try {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
