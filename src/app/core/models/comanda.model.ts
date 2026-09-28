@@ -25,6 +25,7 @@ export interface ComandaItem {
   // Envío al que pertenece (null = aún "Por enviar") y si cocina/barra lo marcó listo.
   envio_id: number | null;
   envio_numero: number | null;
+  envio_created_at: string | null;
   listo: boolean;
 }
 

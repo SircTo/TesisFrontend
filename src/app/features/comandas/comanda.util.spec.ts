@@ -12,6 +12,7 @@ const item = (id: number, envio: [number, number] | null, extra: Partial<Comanda
   entregado: false,
   envio_id: envio ? envio[0] : null,
   envio_numero: envio ? envio[1] : null,
+  envio_created_at: envio ? `2026-09-27T20:0${envio[1]}:00Z` : null,
   listo: false,
   ...extra,
 });
@@ -24,6 +25,11 @@ describe('comanda.util', () => {
       [60, 1, [3]],
       [70, 2, [1, 4]],
     ]);
+  });
+
+  it('agruparPorEnvio conserva la hora de cada envío', () => {
+    const g = agruparPorEnvio([item(1, [70, 2]), item(3, [60, 1])]);
+    expect(g.envios.map((e) => e.createdAt)).toEqual(['2026-09-27T20:01:00Z', '2026-09-27T20:02:00Z']);
   });
 
   it('agruparPorEnvio sin productos', () => {

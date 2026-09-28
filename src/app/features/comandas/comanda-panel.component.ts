@@ -114,7 +114,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         </ng-container>
 
         <ng-container *ngFor="let e of g.envios">
-          <h4 class="gt">Envío {{ e.numero }}</h4>
+          <h4 class="gt">Envío {{ e.numero }}<ng-container *ngIf="e.createdAt"> · {{ e.createdAt | date: 'HH:mm' }}</ng-container></h4>
           <div class="items-scroll">
             <table class="ui-table">
               <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th>Estado</th><th></th></tr></thead>
