@@ -91,20 +91,20 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         <ng-container *ngIf="g.porEnviar.length > 0">
           <h4 class="gt">Por enviar</h4>
           <div class="items-scroll">
-            <table class="ui-table">
+            <table class="ui-table ui-table--cards">
               <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
               <tbody>
                 <tr *ngFor="let it of g.porEnviar" [class.busy]="procesandoItemId() === it.id">
-                  <td>{{ it.producto_nombre }}</td>
-                  <td>
+                  <td data-label="Producto">{{ it.producto_nombre }}</td>
+                  <td data-label="Cantidad">
                     <div class="qty">
                       <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
                       <span class="qval">{{ it.cantidad }}</span>
                       <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
                     </div>
                   </td>
-                  <td class="mono">{{ subtotalItem(it) | clp }}</td>
-                  <td>
+                  <td data-label="Subtotal" class="mono">{{ subtotalItem(it) | clp }}</td>
+                  <td data-label="">
                     <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [disabled]="procesandoItemId() !== null" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
                   </td>
                 </tr>
@@ -116,15 +116,15 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         <ng-container *ngFor="let e of g.envios">
           <h4 class="gt">Envío {{ e.numero }}<ng-container *ngIf="e.createdAt"> · {{ e.createdAt | date: 'HH:mm' }}</ng-container></h4>
           <div class="items-scroll">
-            <table class="ui-table">
+            <table class="ui-table ui-table--cards">
               <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th>Estado</th><th></th></tr></thead>
               <tbody>
                 <tr *ngFor="let it of e.items" [class.busy]="procesandoItemId() === it.id">
-                  <td>{{ it.producto_nombre }}</td>
-                  <td>{{ it.cantidad }}</td>
-                  <td class="mono">{{ subtotalItem(it) | clp }}</td>
-                  <td><span class="ui-badge est-item" [ngClass]="estado(it)">{{ etiquetaEstado(it) }}</span></td>
-                  <td>
+                  <td data-label="Producto">{{ it.producto_nombre }}</td>
+                  <td data-label="Cantidad">{{ it.cantidad }}</td>
+                  <td data-label="Subtotal" class="mono">{{ subtotalItem(it) | clp }}</td>
+                  <td data-label="Estado"><span class="ui-badge est-item" [ngClass]="estado(it)">{{ etiquetaEstado(it) }}</span></td>
+                  <td data-label="">
                     <button
                       type="button"
                       class="ui-btn ui-btn--secondary ui-btn--sm"
