@@ -134,6 +134,16 @@ export function mesasDelPlano(zona: Zona | undefined, mesas: Mesa[]): Mesa[] {
   return zona.estado === 'activo' ? deZona.filter((m) => m.activa) : deZona.filter(enUso);
 }
 
+// Aplica la respuesta de guardar el plano. Esa respuesta no trae items_listos:
+// se conserva el que ya tenía cada mesa para que el aviso "N listos" no
+// desaparezca hasta el siguiente refresco.
+export function fusionarGuardadas(mesas: Mesa[], guardadas: Mesa[]): Mesa[] {
+  return mesas.map((m) => {
+    const g = guardadas.find((a) => a.id === m.id);
+    return g ? { ...g, items_listos: g.items_listos ?? m.items_listos } : m;
+  });
+}
+
 export function aPosiciones(ubicadas: MesaUbicada[]): PosicionMesa[] {
   return ubicadas.map((u) => ({ id: u.mesa.id, col: u.col, fila: u.fila }));
 }

@@ -17,6 +17,7 @@ import {
   Celda,
   MesaUbicada,
   aPosiciones,
+  fusionarGuardadas,
   mesasDelPlano,
   moverMesa,
   recortar,
@@ -419,7 +420,7 @@ export class ZonasMesasComponent implements OnInit, OnDestroy {
     this.guardandoPlano.set(true);
     this.service.guardarPlano(zonaId, aPosiciones(recortar(this.edicion()))).subscribe({
       next: (actualizadas) => {
-        this.mesas.update((ms) => ms.map((m) => actualizadas.find((a) => a.id === m.id) ?? m));
+        this.mesas.update((ms) => fusionarGuardadas(ms, actualizadas));
         this.guardandoPlano.set(false);
         this.editando.set(false);
         this.toast.exito('Plano guardado.');

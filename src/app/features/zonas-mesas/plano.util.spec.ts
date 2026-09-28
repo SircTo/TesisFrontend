@@ -8,6 +8,7 @@ import {
   aPosiciones,
   celdaMasCercana,
   dimensiones,
+  fusionarGuardadas,
   mesasDelPlano,
   moverMesa,
   recortar,
@@ -200,5 +201,13 @@ describe('plano.util', () => {
   it('aPosiciones arma el cuerpo para el backend', () => {
     const u = ubicarMesas([mesa(7, 1, [2, 1])]);
     expect(aPosiciones(u)).toEqual([{ id: 7, col: 2, fila: 1 }]);
+  });
+
+  it('fusionarGuardadas aplica las mesas guardadas y conserva sus items_listos previos', () => {
+    const previas: Mesa[] = [{ ...mesa(1, 1, [0, 0]), items_listos: 3 }, { ...mesa(2, 2, [1, 0]), items_listos: 1 }];
+    const guardadas = [mesa(1, 1, [2, 1])]; // PUT /zonas/:id/plano no trae items_listos
+    const r = fusionarGuardadas(previas, guardadas);
+    expect(r[0]).toEqual({ ...mesa(1, 1, [2, 1]), items_listos: 3 });
+    expect(r[1]).toBe(previas[1]);
   });
 });
