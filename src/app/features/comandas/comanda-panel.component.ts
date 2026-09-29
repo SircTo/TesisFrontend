@@ -308,6 +308,8 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
       .items-scroll thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
       .items-scroll tbody tr.busy { opacity: 0.55; }
       .gt { margin: 14px 0 6px; font-size: 0.85rem; font-weight: 700; color: var(--color-ink-2); text-transform: uppercase; letter-spacing: 0.03em; }
+      // .ui-badge capitaliza cada palabra; estas etiquetas son frases ("Listo para retirar").
+      .est-item { text-transform: none; }
       .est-item.pendiente { background: var(--color-canvas); color: var(--color-muted); }
       .est-item.listo { background: #dcfce7; color: #166534; }
       .est-item.entregado { background: var(--color-occupied); color: var(--color-navy); }

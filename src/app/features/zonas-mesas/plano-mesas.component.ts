@@ -59,6 +59,7 @@ interface Arrastre {
           *ngFor="let u of lista(); trackBy: porId"
           [ngClass]="u.mesa.estado"
           [class.arrastrando]="arrastre()?.mesaId === u.mesa.id"
+          [class.con-listos]="!!u.mesa.items_listos"
           [style.gridColumn]="u.col + 1 + ''"
           [style.gridRow]="u.fila + 1 + ''"
           [style.fontSize.px]="celda() * 0.4"
@@ -114,12 +115,14 @@ interface Arrastre {
         box-shadow: var(--shadow-modal);
       }
 
-      // Aviso "listo para retirar": productos que cocina/barra ya terminaron.
+      // Aviso "listo para retirar": franja dentro de la mesa (no sobresale, así el
+      // contenedor con scroll no la recorta) y borde verde para verlo de un vistazo.
+      .mesa.con-listos { border-color: #16a34a; box-shadow: 0 0 0 2px #16a34a; overflow: hidden; }
       .listos {
-        position: absolute; top: -8px; right: -8px;
-        padding: 2px 7px; border-radius: 999px;
-        background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: 0;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); white-space: nowrap;
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 2px 4px; background: #16a34a; color: #fff;
+        font-size: 11px; font-weight: 700; line-height: 1.3; letter-spacing: 0;
+        text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
     `,
   ],
