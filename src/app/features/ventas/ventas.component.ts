@@ -40,7 +40,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
         </thead>
         <tbody>
           <ng-container *ngFor="let v of ventas()">
-            <tr>
+            <tr [class.con-detalle]="expandida() === v.id">
               <td data-label="Comanda">#{{ v.comanda_id }}</td>
               <td data-label="Subtotal" class="mono">{{ v.subtotal | clp }}</td>
               <td data-label="Descuento" class="mono">{{ v.descuento_total | clp }}</td>
@@ -53,7 +53,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
                 </button>
               </td>
             </tr>
-            <tr *ngIf="expandida() === v.id">
+            <tr *ngIf="expandida() === v.id" class="fila-detalle">
               <td colspan="7" class="detalle-cell">
                 <p class="muted" *ngIf="cargandoDetalle()">Cargando detalle…</p>
                 <ng-container *ngIf="!cargandoDetalle() && detalle() as d">
@@ -108,7 +108,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
       .items { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
       .items li { display: flex; align-items: baseline; gap: 10px; }
       .items .q { color: var(--color-muted); min-width: 34px; }
-      .items .n { flex: 1 1 auto; }
+      .items .n { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
       .items .s { flex: 0 0 auto; font-weight: 600; }
 
       .pagos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -121,6 +121,10 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
       @media (max-width: 760px) {
         .ui-table--cards td.detalle-cell { display: block; text-align: left; }
         .ui-table--cards td.detalle-cell::before { content: none; }
+        // El detalle se ve unido a su venta: una sola tarjeta con la parte de abajo sombreada.
+        .ui-table--cards tr.con-detalle { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+        .ui-table--cards tr.fila-detalle { padding: 0; border-top: 1px dashed var(--color-border); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+        .ui-table--cards tr.fila-detalle td.detalle-cell { padding: 12px; }
       }
     `,
   ],
