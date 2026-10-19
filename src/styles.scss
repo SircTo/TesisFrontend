@@ -26,6 +26,7 @@
 
   // Las fuentes se escriben literales para conservar las comillas de "DM Sans", etc.
   --font-ui: 'Figtree', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
 
   --radius-sm: #{t.$radius-sm};
