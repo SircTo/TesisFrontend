@@ -102,7 +102,6 @@ import { CierreCajaComponent } from './cierre-caja.component';
               class="ui-control"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              capture="environment"
               (change)="onArchivoSeleccionado($event)"
             />
           </label>
@@ -185,6 +184,11 @@ import { CierreCajaComponent } from './cierre-caja.component';
       @media (max-width: 560px) { .resumen .grid { grid-template-columns: 1fr; } }
 
       .por-tipo th:first-child, .por-tipo td:first-child { text-align: left; }
+      // En tarjeta, la primera celda (Ingresos / Egresos / Teórico) es el título de la tarjeta.
+      @media (max-width: 760px) {
+        .por-tipo td:first-child { justify-content: flex-start; font-weight: 700; color: var(--color-ink); }
+        .por-tipo td:first-child::before { content: none; }
+      }
     `,
   ],
 })

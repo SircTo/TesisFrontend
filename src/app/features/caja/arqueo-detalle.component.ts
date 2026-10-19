@@ -118,7 +118,7 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
       .head { margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
       h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
       h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 12px; }
-      .acciones { display: flex; gap: 8px; }
+      .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .cap { text-transform: capitalize; }
 
@@ -133,11 +133,15 @@ import { ClpPipe } from '../../shared/pipes/clp.pipe';
       .recibo h4 { margin: 16px 0 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
       .recibo section:first-of-type h4 { margin-top: 0; }
       .recibo p { margin: 2px 0; }
-      .linea { display: flex; justify-content: space-between; font-weight: 700; }
+      // Etiqueta y monto: si no caben juntos, el monto baja a la línea siguiente (alineado a la derecha).
+      .linea, .sub-linea, .detalle { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+      .linea .mono, .sub-linea .mono, .detalle .mono { margin-left: auto; white-space: nowrap; }
+      .linea { font-weight: 700; }
       .linea.total { border-top: 1px dashed var(--color-border); padding-top: 4px; margin-top: 4px; }
-      .sub-linea { display: flex; justify-content: space-between; padding-left: 8px; }
-      .detalle { display: flex; justify-content: space-between; padding-left: 16px; color: var(--color-muted); font-size: 0.8rem; }
+      .sub-linea { padding-left: 8px; }
+      .detalle { padding-left: 16px; color: var(--color-muted); font-size: 0.8rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      @media (max-width: 480px) { .recibo { padding: 14px; } }
       .obs { margin-top: 14px; font-style: italic; color: var(--color-muted); }
       hr { border: none; border-top: 1px dashed var(--color-border); margin: 14px 0; }
 

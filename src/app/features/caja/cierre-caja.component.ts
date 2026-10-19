@@ -57,7 +57,6 @@ import { Arqueo, PorTipo, TipoMovimiento, TipoPago } from '../../core/models/caj
             class="ui-control"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            capture="environment"
             (change)="onArchivoSeleccionado($event)"
           />
         </label>
@@ -143,9 +142,15 @@ import { Arqueo, PorTipo, TipoMovimiento, TipoPago } from '../../core/models/caj
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .conteo th:first-child, .conteo td:first-child { text-align: left; }
       .conteo input.ui-control { max-width: 140px; }
-      .conteo .total td { border-top: 2px solid var(--color-border); }
+      @media (min-width: 761px) {
+        .conteo .total td { border-top: 2px solid var(--color-border); }
+      }
       @media (max-width: 760px) {
         .conteo input.ui-control { max-width: 130px; text-align: right; }
+        // La primera celda (Efectivo / Tarjeta / ... / Total) es el título de la tarjeta.
+        .conteo td:first-child { justify-content: flex-start; font-weight: 700; color: var(--color-ink); }
+        .conteo td:first-child::before { content: none; }
+        .conteo .total { border-width: 2px; }
       }
       .neg { color: var(--color-danger-strong); }
       .pos { color: var(--color-navy); }
