@@ -312,7 +312,8 @@ import { HistorialStockComponent } from './historial-stock.component';
       h3 { font-size: 1rem; font-weight: 700; margin: 0 0 14px; }
 
       .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: start; }
-      .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; }
+      .form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+      @media (max-width: 480px) { .form-actions .ui-btn { flex: 1 1 auto; } }
       // Alinea el checkbox al fondo de su celda y lo centra con la altura del control (46px).
       .ui-check { align-self: end; min-height: 46px; }
       .hint { font-weight: 400; font-size: 0.72rem; color: var(--color-muted); }

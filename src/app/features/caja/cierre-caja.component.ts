@@ -138,18 +138,23 @@ import { Arqueo, PorTipo, TipoMovimiento, TipoPago } from '../../core/models/caj
     `
       .agregar-gasto { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px dashed var(--color-border); }
       .form-gasto { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }
-      .form-gasto .acciones { display: flex; gap: 10px; margin-top: 4px; }
+      .form-gasto .acciones { margin-top: 4px; }
       .ayuda { color: var(--color-muted); font-size: 0.85rem; margin: 0 0 12px; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .conteo th:first-child, .conteo td:first-child { text-align: left; }
       .conteo input.ui-control { max-width: 140px; }
       .conteo .total td { border-top: 2px solid var(--color-border); }
-      @media (max-width: 600px) {
+      @media (max-width: 760px) {
         .conteo input.ui-control { max-width: 130px; text-align: right; }
       }
       .neg { color: var(--color-danger-strong); }
       .pos { color: var(--color-navy); }
-      .acciones { display: flex; gap: 10px; margin-top: 14px; }
+      .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+      // Celular: botones a lo ancho, el principal (confirmar/registrar) primero.
+      @media (max-width: 480px) {
+        .acciones { flex-direction: column-reverse; }
+        .acciones .ui-btn { width: 100%; }
+      }
     `,
   ],
 })
