@@ -65,24 +65,32 @@ interface Acceso {
       h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
       .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; text-transform: capitalize; }
 
-      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
-      .tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px 16px; }
+      // 140px: en un teléfono de 360px caben dos indicadores por fila.
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+      .tile {
+        min-width: 0;
+        background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px 16px;
+      }
+      @media (max-width: 480px) { .tile { padding: 12px; } }
       .t-label { display: block; font-size: 0.78rem; color: var(--color-muted); font-weight: 600; }
-      .t-val { display: block; margin-top: 6px; font-size: 1.6rem; line-height: 1; }
+      // Montos grandes ($1.234.567) se achican con la pantalla y, si igual no caben, parten línea.
+      .t-val { display: block; margin-top: 6px; font-size: clamp(1.15rem, 5vw, 1.6rem); line-height: 1.1; overflow-wrap: anywhere; }
       .t-val .t-tot { font-size: 1rem; color: var(--color-muted); font-weight: 600; }
       .t-val.alerta { color: var(--color-danger-strong); }
       .t-sub { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--color-muted); }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
       h3 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; }
-      .accesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+      .accesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 12px; }
       .acceso {
         display: flex; flex-direction: column; gap: 4px;
         background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
         padding: 16px; text-decoration: none; color: inherit;
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
       }
-      .acceso:hover { border-color: var(--color-navy); box-shadow: var(--shadow-card, 0 4px 14px rgba(15, 23, 42, 0.08)); }
+      @media (hover: hover) {
+        .acceso:hover { border-color: var(--color-navy); box-shadow: var(--shadow-card, 0 4px 14px rgba(15, 23, 42, 0.08)); }
+      }
       .acceso strong { font-size: 0.98rem; font-weight: 700; color: var(--color-navy); }
       .acceso span { font-size: 0.85rem; color: var(--color-muted); }
 
