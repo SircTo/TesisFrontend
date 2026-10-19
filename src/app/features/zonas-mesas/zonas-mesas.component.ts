@@ -148,14 +148,14 @@ const PLANO_INTERVALO_MS = 10000;
 
       <div class="ui-card">
         <h4>Zonas</h4>
-        <table class="ui-table">
+        <table class="ui-table ui-table--cards">
           <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let z of zonas()">
-              <td>{{ z.nombre }}</td>
-              <td>{{ z.descripcion }}</td>
-              <td><span class="ui-badge" [class.ui-badge--muted]="z.estado !== 'activo'">{{ z.estado }}</span></td>
-              <td>
+              <td data-label="Nombre">{{ z.nombre }}</td>
+              <td data-label="Descripción">{{ z.descripcion || '—' }}</td>
+              <td data-label="Estado"><span class="ui-badge" [class.ui-badge--muted]="z.estado !== 'activo'">{{ z.estado }}</span></td>
+              <td data-label="Activar">
                 <app-estado-toggle
                   [activo]="z.estado === 'activo'"
                   [disabled]="alternandoZonaId() === z.id"
@@ -163,22 +163,22 @@ const PLANO_INTERVALO_MS = 10000;
                 ></app-estado-toggle>
               </td>
             </tr>
-            <tr *ngIf="zonas().length === 0"><td colspan="4">No hay zonas.</td></tr>
+            <tr *ngIf="zonas().length === 0"><td colspan="4" class="ui-cell-full">No hay zonas.</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="ui-card">
         <h4>Mesas</h4>
-        <table class="ui-table">
+        <table class="ui-table ui-table--cards">
           <thead><tr><th>Número</th><th>Zona</th><th>Ocupación</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let m of mesas()">
-              <td>{{ m.numero }}</td>
-              <td>{{ nombreZona(m.zona_id) }}</td>
-              <td><span class="ui-badge" [class.ui-badge--muted]="m.estado !== 'libre'">{{ m.estado }}</span></td>
-              <td><span class="ui-badge" [class.ui-badge--muted]="!m.activa">{{ m.activa ? 'activa' : 'inactiva' }}</span></td>
-              <td>
+              <td data-label="Número">{{ m.numero }}</td>
+              <td data-label="Zona">{{ nombreZona(m.zona_id) }}</td>
+              <td data-label="Ocupación"><span class="ui-badge" [class.ui-badge--muted]="m.estado !== 'libre'">{{ m.estado }}</span></td>
+              <td data-label="Estado"><span class="ui-badge" [class.ui-badge--muted]="!m.activa">{{ m.activa ? 'activa' : 'inactiva' }}</span></td>
+              <td data-label="Activar">
                 <app-estado-toggle
                   [activo]="m.activa"
                   [disabled]="alternandoMesaId() === m.id"
@@ -186,7 +186,7 @@ const PLANO_INTERVALO_MS = 10000;
                 ></app-estado-toggle>
               </td>
             </tr>
-            <tr *ngIf="mesas().length === 0"><td colspan="5">No hay mesas.</td></tr>
+            <tr *ngIf="mesas().length === 0"><td colspan="5" class="ui-cell-full">No hay mesas.</td></tr>
           </tbody>
         </table>
       </div>
