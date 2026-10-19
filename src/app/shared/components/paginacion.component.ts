@@ -24,6 +24,7 @@ import { SelectComponent, SelectOption } from './select.component';
           class="ui-btn ui-btn--secondary ui-btn--sm"
           type="button"
           [disabled]="page <= 1"
+          aria-label="Página anterior"
           (click)="ir(page - 1)"
         >
           <ng-icon name="matChevronLeftOutline" size="18" aria-hidden="true"></ng-icon>
@@ -34,6 +35,7 @@ import { SelectComponent, SelectOption } from './select.component';
           class="ui-btn ui-btn--secondary ui-btn--sm"
           type="button"
           [disabled]="page >= totalPaginas()"
+          aria-label="Página siguiente"
           (click)="ir(page + 1)"
         >
           <span class="txt">Siguiente</span>
@@ -53,9 +55,15 @@ import { SelectComponent, SelectOption } from './select.component';
   styles: [
     `
       .pag { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
-      .controles { display: flex; align-items: center; gap: 14px; }
-      .info { color: var(--color-ink-2); font-size: 0.85rem; font-weight: 600; }
+      .controles { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; }
+      .info { color: var(--color-ink-2); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
       .tam { width: 160px; }
+      // Celular: botones solo con flecha para que todo quepa en una línea.
+      @media (max-width: 480px) {
+        .controles { gap: 10px; }
+        .txt { display: none; }
+        .controles .ui-btn { min-width: 44px; padding: 0 10px; }
+      }
     `,
   ],
 })
