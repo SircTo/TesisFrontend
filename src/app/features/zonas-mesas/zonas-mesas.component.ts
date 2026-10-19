@@ -123,7 +123,7 @@ const PLANO_INTERVALO_MS = 10000;
         <div class="ui-card">
           <h4>Nueva mesa</h4>
           <form [formGroup]="formMesa" (ngSubmit)="crearMesa()">
-            <label class="ui-field">Número <input class="ui-control" type="number" formControlName="numero" /></label>
+            <label class="ui-field">Número <input class="ui-control" type="number" inputmode="numeric" formControlName="numero" /></label>
             <label class="ui-field">
               Zona
               <app-select [options]="zonaOptions()" placeholder="Selecciona una zona" formControlName="zonaId"></app-select>

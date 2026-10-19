@@ -15,13 +15,30 @@ import {
 import { CommonModule } from '@angular/common';
 
 import { Mesa } from '../../core/models/mesa.model';
-import { Celda, GAP_PLANO, MesaUbicada, celdaMasCercana, dimensiones, tamanoCelda } from './plano.util';
+import {
+  CELDA_MIN,
+  CELDA_MIN_EDICION,
+  Celda,
+  GAP_PLANO,
+  MesaUbicada,
+  celdaMasCercana,
+  dimensiones,
+  tamanoCelda,
+} from './plano.util';
+
+// Bajo este ancho de plano (celular) las celdas pueden achicarse al editar.
+const ANCHO_CELULAR = 480;
+// Al arrastrar a menos de esta distancia del borde, el plano se desplaza solo.
+const BORDE_AUTOSCROLL = 32;
+const PASO_AUTOSCROLL = 12;
 
 interface Arrastre {
   mesaId: number;
   pointerId: number;
   x0: number;
   y0: number;
+  // scrollLeft del plano al empezar: si se desplaza durante el arrastre, se suma a dx.
+  sx0: number;
   dx: number;
   dy: number;
 }
@@ -97,7 +114,8 @@ interface Arrastre {
         color: var(--color-ink-2);
         cursor: pointer;
       }
-      .mesa:hover { border-color: var(--color-navy); }
+      // Solo con mouse: en táctil el hover queda pegado y una mesa libre parecería ocupada.
+      @media (hover: hover) { .mesa:hover { border-color: var(--color-navy); } }
       .mesa:focus-visible { outline: 3px solid rgba(29, 53, 87, 0.35); outline-offset: 2px; }
       .mesa.ocupada {
         background: var(--color-occupied); border-color: var(--color-navy);
@@ -153,7 +171,9 @@ export class PlanoMesasComponent implements OnInit, OnDestroy {
   private readonly ancho = signal(0);
 
   readonly dim = computed(() => dimensiones(this.lista(), this.editandoS() ? 1 : 0));
-  readonly celda = computed(() => tamanoCelda(this.ancho(), this.dim().cols));
+  readonly celda = computed(() =>
+    tamanoCelda(this.ancho(), this.dim().cols, this.editandoS() && this.ancho() < ANCHO_CELULAR ? CELDA_MIN_EDICION : CELDA_MIN)
+  );
   readonly huecos = computed(() => {
     const { cols, filas } = this.dim();
     const celdas: Celda[] = [];
@@ -190,13 +210,19 @@ export class PlanoMesasComponent implements OnInit, OnDestroy {
   iniciar(ev: PointerEvent, mesaId: number): void {
     if (!this.editando) return;
     (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
-    this.arrastre.set({ mesaId, pointerId: ev.pointerId, x0: ev.clientX, y0: ev.clientY, dx: 0, dy: 0 });
+    const sx0 = this.scroll.nativeElement.scrollLeft;
+    this.arrastre.set({ mesaId, pointerId: ev.pointerId, x0: ev.clientX, y0: ev.clientY, sx0, dx: 0, dy: 0 });
   }
 
   arrastrar(ev: PointerEvent): void {
     const a = this.arrastre();
     if (!a || a.pointerId !== ev.pointerId) return;
-    this.arrastre.set({ ...a, dx: ev.clientX - a.x0, dy: ev.clientY - a.y0 });
+    // Cerca del borde, el plano se desplaza para alcanzar celdas fuera de la vista.
+    const el = this.scroll.nativeElement;
+    const r = el.getBoundingClientRect();
+    if (ev.clientX > r.right - BORDE_AUTOSCROLL) el.scrollLeft += PASO_AUTOSCROLL;
+    else if (ev.clientX < r.left + BORDE_AUTOSCROLL) el.scrollLeft -= PASO_AUTOSCROLL;
+    this.arrastre.set({ ...a, dx: ev.clientX - a.x0 + (el.scrollLeft - a.sx0), dy: ev.clientY - a.y0 });
   }
 
   // Al soltar, la mesa cae en la celda donde quedó su centro.

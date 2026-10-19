@@ -27,6 +27,8 @@ export interface PosicionMesa {
 }
 
 export const CELDA_MIN = 64;
+// En edición se suma una columna vacía; en un celular, con este mínimo cabe sin scroll.
+export const CELDA_MIN_EDICION = 48;
 export const CELDA_MAX = 120;
 export const GAP_PLANO = 10;
 export const COLUMNAS_INICIALES = 4;
@@ -70,10 +72,10 @@ export function dimensiones(ubicadas: MesaUbicada[], extra: number): Dimensiones
 }
 
 // Tamaño de celda para que todas las columnas quepan en el ancho disponible.
-export function tamanoCelda(ancho: number, cols: number): number {
-  if (ancho <= 0) return CELDA_MIN;
+export function tamanoCelda(ancho: number, cols: number, minimo = CELDA_MIN): number {
+  if (ancho <= 0) return minimo;
   const celda = Math.floor((ancho - GAP_PLANO * (cols - 1)) / cols);
-  return Math.min(CELDA_MAX, Math.max(CELDA_MIN, celda));
+  return Math.min(CELDA_MAX, Math.max(minimo, celda));
 }
 
 // x, y: centro de la mesa arrastrada relativo al origen del plano.

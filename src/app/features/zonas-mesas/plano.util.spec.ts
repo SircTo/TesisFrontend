@@ -3,6 +3,7 @@ import { Zona } from '../../core/models/zona.model';
 import {
   CELDA_MAX,
   CELDA_MIN,
+  CELDA_MIN_EDICION,
   GAP_PLANO,
   MesaUbicada,
   aPosiciones,
@@ -98,6 +99,13 @@ describe('plano.util', () => {
     it('no baja del mínimo ni sube del máximo', () => {
       expect(tamanoCelda(200, 8)).toBe(CELDA_MIN);
       expect(tamanoCelda(2000, 3)).toBe(CELDA_MAX);
+    });
+
+    it('acepta un mínimo menor (edición en celular: la columna extra cabe sin scroll)', () => {
+      // 294px útiles y 5 columnas: con el mínimo normal no cabe; con el de edición sí.
+      expect(tamanoCelda(294, 5)).toBe(CELDA_MIN);
+      expect(tamanoCelda(294, 5, CELDA_MIN_EDICION)).toBe(Math.floor((294 - 4 * GAP_PLANO) / 5));
+      expect(tamanoCelda(200, 8, CELDA_MIN_EDICION)).toBe(CELDA_MIN_EDICION);
     });
   });
 
