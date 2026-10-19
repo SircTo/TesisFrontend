@@ -8,7 +8,10 @@ import {
   matCloseOutline,
   matExpandLessOutline,
   matExpandMoreOutline,
+  matErrorOutlineOutline,
   matScheduleOutline,
+  matVisibilityOffOutline,
+  matVisibilityOutline,
   matWarningAmberOutline,
 } from '@ng-icons/material-icons/outline';
 
@@ -28,7 +31,10 @@ export const appConfig: ApplicationConfig = {
       matCloseOutline,
       matExpandLessOutline,
       matExpandMoreOutline,
+      matErrorOutlineOutline,
       matScheduleOutline,
+      matVisibilityOffOutline,
+      matVisibilityOutline,
       matWarningAmberOutline,
     }),
   ],
