@@ -6,6 +6,7 @@ import {
   HostListener,
   OnInit,
   ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -19,7 +20,11 @@ import { CajaService } from '../core/services/caja.service';
 import { ToastHostComponent } from '../shared/components/toast-host.component';
 import { InventarioService } from '../features/inventario/inventario.service';
 
-
+interface AvisoInventario {
+  texto: string;
+  ruta: string;
+  seccion: string;
+}
 
 @Component({
   selector: 'app-main-layout',
@@ -74,40 +79,46 @@ import { InventarioService } from '../features/inventario/inventario.service';
       Caja cerrada — ábrela para comenzar a tomar pedidos.
     </p>
 
-    <p class="ui-alert banner-stock no-imprimir" *ngIf="avisosProductos() > 0 && !avisoProductosCerrado()">
-      <span>⚠ {{ avisosProductos() }} producto(s) con stock bajo — <a routerLink="/inventario">revisar en Inventario</a></span>
-      <button type="button" class="cerrar-alerta" (click)="avisoProductosCerrado.set(true)" aria-label="Cerrar aviso">×</button>
-    </p>
-    <p class="ui-alert banner-stock no-imprimir" *ngIf="avisosMateriaPrima() > 0 && !avisoMateriaPrimaCerrado()">
-      <span>⚠ {{ avisosMateriaPrima() }} materia(s) prima(s) con stock bajo — <a routerLink="/materias-primas">revisar en Materias primas</a></span>
-      <button type="button" class="cerrar-alerta" (click)="avisoMateriaPrimaCerrado.set(true)" aria-label="Cerrar aviso">×</button>
-    </p>
-    <p class="ui-alert banner-stock no-imprimir" *ngIf="productosPorVencer() > 0 && !avisoProductosVencerCerrado()">
-      <span>⏰ {{ productosPorVencer() }} producto(s) por vencer/vencido(s) — <a routerLink="/inventario">revisar en Inventario</a></span>
-      <button type="button" class="cerrar-alerta" (click)="avisoProductosVencerCerrado.set(true)" aria-label="Cerrar aviso">×</button>
-    </p>
-    <p class="ui-alert banner-stock no-imprimir" *ngIf="materiasPrimasPorVencer() > 0 && !avisoMateriaPrimaVencerCerrado()">
-      <span>⏰ {{ materiasPrimasPorVencer() }} materia(s) prima(s) por vencer/vencida(s) — <a routerLink="/materias-primas">revisar en Materias primas</a></span>
-      <button type="button" class="cerrar-alerta" (click)="avisoMateriaPrimaVencerCerrado.set(true)" aria-label="Cerrar aviso">×</button>
-    </p>
+    <!-- Avisos de inventario agrupados en un solo bloque (en celular parte plegado) -->
+    <section class="ui-alert banner-stock no-imprimir" *ngIf="avisos().length > 0 && !avisosCerrados()">
+      <div class="avisos-cab">
+        <button
+          type="button"
+          class="avisos-toggle"
+          [attr.aria-expanded]="avisosAbiertos()"
+          (click)="avisosAbiertos.set(!avisosAbiertos())"
+        >
+          <strong>{{ avisos().length }} {{ avisos().length === 1 ? 'aviso' : 'avisos' }} de inventario</strong>
+          <span class="avisos-ver">{{ avisosAbiertos() ? 'Ocultar' : 'Ver' }}</span>
+        </button>
+        <button type="button" class="cerrar-alerta" (click)="avisosCerrados.set(true)" aria-label="Cerrar avisos">×</button>
+      </div>
+      <ul class="avisos-lista" *ngIf="avisosAbiertos()">
+        <li *ngFor="let a of avisos()">
+          {{ a.texto }} — <a [routerLink]="a.ruta">revisar en {{ a.seccion }}</a>
+        </li>
+      </ul>
+    </section>
 
     <main class="content">
       <router-outlet></router-outlet>
     </main>
 
-    <app-toast-host></app-toast-host>
+    <app-toast-host class="no-imprimir"></app-toast-host>
   `,
   styles: [
     `
       :host {
         display: block;
         min-height: 100vh;
+        min-height: 100dvh;
       }
 
       .topbar {
         position: sticky;
         top: 0;
-        z-index: 30;
+        // Sobre los paneles desplegables (z-index 40) al hacer scroll.
+        z-index: 45;
         background: var(--color-navy);
         color: #fff;
         box-shadow: 0 1px 0 var(--color-navy-strong), 0 6px 16px rgba(15, 23, 42, 0.12);
@@ -297,31 +308,65 @@ import { InventarioService } from '../features/inventario/inventario.service';
         background: rgba(255, 255, 255, 0.1);
         color: rgba(255, 255, 255, 0.7);
       }
-      .banner-caja {
-        max-width: 1120px;
+      // Avisos alineados con el contenido (mismo ancho que .content sin su padding).
+      .banner-caja,
+      .banner-stock {
+        width: calc(100% - 40px);
+        max-width: 1080px;
         margin: 10px auto 0;
       }
       .banner-stock {
-        max-width: 1120px;
-        margin: 10px auto 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
+        padding-top: 4px;
+        padding-bottom: 4px;
       }
       .banner-stock a {
         color: inherit;
         font-weight: 600;
       }
-      .cerrar-alerta {
+      .avisos-cab {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .avisos-toggle {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0;
         border: 0;
         background: none;
-        font-size: 1.2rem;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .avisos-ver {
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .avisos-lista {
+        margin: 0 0 6px;
+        padding-left: 18px;
+      }
+      .avisos-lista li + li {
+        margin-top: 4px;
+      }
+      .cerrar-alerta {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: none;
+        font-size: 1.3rem;
         line-height: 1;
         cursor: pointer;
         color: inherit;
-        padding: 0 4px;
-        flex: none;
       }
 
       .logout-corto {
@@ -340,8 +385,23 @@ import { InventarioService } from '../features/inventario/inventario.service';
           gap: 8px;
         }
         .logout {
-          min-height: 36px;
           padding: 0 10px;
+        }
+      }
+      @media (max-width: 480px) {
+        // Cabecera más baja en celular para dejar más pantalla al contenido.
+        .bar {
+          height: 50px;
+        }
+        .nav {
+          height: 42px;
+        }
+        .content {
+          padding: 12px;
+        }
+        .banner-caja,
+        .banner-stock {
+          width: calc(100% - 24px);
         }
       }
       @media (max-width: 400px) {
@@ -376,13 +436,22 @@ export class MainLayoutComponent implements OnInit, AfterViewInit {
   // a "al iniciar sesión"), no se vuelven a pedir por navegación interna.
   readonly avisosProductos = signal(0);
   readonly avisosMateriaPrima = signal(0);
-  readonly avisoProductosCerrado = signal(false);
-  readonly avisoMateriaPrimaCerrado = signal(false);
-
   readonly productosPorVencer = signal(0);
   readonly materiasPrimasPorVencer = signal(0);
-  readonly avisoProductosVencerCerrado = signal(false);
-  readonly avisoMateriaPrimaVencerCerrado = signal(false);
+
+  readonly avisos = computed<AvisoInventario[]>(() =>
+    [
+      { n: this.avisosProductos(), texto: 'producto(s) con stock bajo', ruta: '/inventario', seccion: 'Inventario' },
+      { n: this.avisosMateriaPrima(), texto: 'materia(s) prima(s) con stock bajo', ruta: '/materias-primas', seccion: 'Materias primas' },
+      { n: this.productosPorVencer(), texto: 'producto(s) por vencer/vencido(s)', ruta: '/inventario', seccion: 'Inventario' },
+      { n: this.materiasPrimasPorVencer(), texto: 'materia(s) prima(s) por vencer/vencida(s)', ruta: '/materias-primas', seccion: 'Materias primas' },
+    ]
+      .filter((a) => a.n > 0)
+      .map((a) => ({ texto: `${a.n} ${a.texto}`, ruta: a.ruta, seccion: a.seccion }))
+  );
+  readonly avisosCerrados = signal(false);
+  // En celular parten plegados para no empujar el contenido fuera de la pantalla.
+  readonly avisosAbiertos = signal(typeof matchMedia === 'function' && matchMedia('(min-width: 761px)').matches);
 
   ngOnInit(): void {
     this.caja.refrescar().subscribe({ error: () => {} });
