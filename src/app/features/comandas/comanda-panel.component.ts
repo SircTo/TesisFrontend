@@ -91,20 +91,20 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         <ng-container *ngIf="g.porEnviar.length > 0">
           <h4 class="gt">Por enviar</h4>
           <div class="items-scroll">
-            <table class="ui-table ui-table--cards">
+            <table class="ui-table ui-table--cards compacta">
               <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
               <tbody>
                 <tr *ngFor="let it of g.porEnviar" [class.busy]="procesandoItemId() === it.id">
-                  <td data-label="Producto">{{ it.producto_nombre }}</td>
-                  <td data-label="Cantidad">
+                  <td data-label="Producto" class="c-prod">{{ it.producto_nombre }}</td>
+                  <td data-label="Cantidad" class="c-cant">
                     <div class="qty">
                       <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Quitar uno" (click)="decrementar(it)">−</button>
                       <span class="qval">{{ it.cantidad }}</span>
                       <button type="button" class="qbtn" [disabled]="procesandoItemId() !== null" aria-label="Agregar uno" (click)="incrementar(it)">+</button>
                     </div>
                   </td>
-                  <td data-label="Subtotal" class="mono">{{ subtotalItem(it) | clp }}</td>
-                  <td data-label="">
+                  <td data-label="Subtotal" class="mono c-sub">{{ subtotalItem(it) | clp }}</td>
+                  <td data-label="" class="c-acc">
                     <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [disabled]="procesandoItemId() !== null" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
                   </td>
                 </tr>
@@ -116,15 +116,15 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         <ng-container *ngFor="let e of g.envios">
           <h4 class="gt">Envío {{ e.numero }}<ng-container *ngIf="e.createdAt"> · {{ e.createdAt | date: 'HH:mm' }}</ng-container></h4>
           <div class="items-scroll">
-            <table class="ui-table ui-table--cards">
+            <table class="ui-table ui-table--cards compacta">
               <thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th>Estado</th><th></th></tr></thead>
               <tbody>
                 <tr *ngFor="let it of e.items" [class.busy]="procesandoItemId() === it.id">
-                  <td data-label="Producto">{{ it.producto_nombre }}</td>
-                  <td data-label="Cantidad">{{ it.cantidad }}</td>
-                  <td data-label="Subtotal" class="mono">{{ subtotalItem(it) | clp }}</td>
-                  <td data-label="Estado"><span class="ui-badge est-item" [ngClass]="estado(it)">{{ etiquetaEstado(it) }}</span></td>
-                  <td data-label="">
+                  <td data-label="Producto" class="c-prod">{{ it.producto_nombre }}</td>
+                  <td data-label="Cantidad" class="c-cant"><span class="mono">{{ it.cantidad }}<span class="por">×</span></span></td>
+                  <td data-label="Subtotal" class="mono c-sub">{{ subtotalItem(it) | clp }}</td>
+                  <td data-label="Estado" class="c-est"><span class="ui-badge est-item" [ngClass]="estado(it)">{{ etiquetaEstado(it) }}</span></td>
+                  <td data-label="" class="c-acc">
                     <button
                       type="button"
                       class="ui-btn ui-btn--secondary ui-btn--sm"
@@ -153,49 +153,52 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         ></app-select>
       </label>
 
-      <div class="resumen mono">
-        <span>Subtotal: {{ c.resumen.subtotal | clp }}</span>
-        <span>Descuento: {{ c.resumen.descuento_tipo_cliente | clp }}</span>
-        <strong>Total: {{ c.resumen.total | clp }}</strong>
-      </div>
+      <!-- Pie fijo: total y acciones siempre a mano mientras se recorre el pedido -->
+      <div class="pie">
+        <div class="resumen mono">
+          <span>Subtotal: {{ c.resumen.subtotal | clp }}</span>
+          <span>Descuento: {{ c.resumen.descuento_tipo_cliente | clp }}</span>
+          <strong>Total: {{ c.resumen.total | clp }}</strong>
+        </div>
 
-      <div class="acciones">
-        <button
-          class="ui-btn ui-btn--primary"
-          type="button"
-          *ngIf="editable(c) && grupos().porEnviar.length > 0"
-          [disabled]="accionEnCurso() !== null"
-          (click)="enviar()"
-        >
-          {{ accionEnCurso() === 'enviar' ? 'Enviando…' : 'Enviar (' + grupos().porEnviar.length + ')' }}
-        </button>
-        <button
-          class="ui-btn ui-btn--secondary"
-          type="button"
-          *ngIf="c.estado === 'en_preparacion' && grupos().porEnviar.length === 0"
-          [disabled]="accionEnCurso() !== null"
-          (click)="marcarEntregada()"
-        >
-          {{ accionEnCurso() === 'entregar' ? 'Marcando…' : 'Marcar entregada' }}
-        </button>
-        <button
-          class="ui-btn ui-btn--secondary"
-          type="button"
-          *ngIf="c.estado === 'entregada'"
-          [disabled]="accionEnCurso() !== null"
-          (click)="solicitarCuenta()"
-        >
-          {{ accionEnCurso() === 'cuenta' ? 'Solicitando…' : 'Solicitar cuenta' }}
-        </button>
-        <button
-          class="ui-btn ui-btn--danger"
-          type="button"
-          *ngIf="esAdmin() && editable(c)"
-          [disabled]="accionEnCurso() !== null"
-          (click)="anular()"
-        >
-          {{ accionEnCurso() === 'anular' ? 'Anulando…' : 'Anular' }}
-        </button>
+        <div class="acciones">
+          <button
+            class="ui-btn ui-btn--primary"
+            type="button"
+            *ngIf="editable(c) && grupos().porEnviar.length > 0"
+            [disabled]="accionEnCurso() !== null"
+            (click)="enviar()"
+          >
+            {{ accionEnCurso() === 'enviar' ? 'Enviando…' : 'Enviar (' + grupos().porEnviar.length + ')' }}
+          </button>
+          <button
+            class="ui-btn ui-btn--secondary"
+            type="button"
+            *ngIf="c.estado === 'en_preparacion' && grupos().porEnviar.length === 0"
+            [disabled]="accionEnCurso() !== null"
+            (click)="marcarEntregada()"
+          >
+            {{ accionEnCurso() === 'entregar' ? 'Marcando…' : 'Marcar entregada' }}
+          </button>
+          <button
+            class="ui-btn ui-btn--secondary"
+            type="button"
+            *ngIf="c.estado === 'entregada'"
+            [disabled]="accionEnCurso() !== null"
+            (click)="solicitarCuenta()"
+          >
+            {{ accionEnCurso() === 'cuenta' ? 'Solicitando…' : 'Solicitar cuenta' }}
+          </button>
+          <button
+            class="ui-btn ui-btn--danger"
+            type="button"
+            *ngIf="esAdmin() && editable(c)"
+            [disabled]="accionEnCurso() !== null"
+            (click)="anular()"
+          >
+            {{ accionEnCurso() === 'anular' ? 'Anulando…' : 'Anular' }}
+          </button>
+        </div>
       </div>
 
       <!-- Cobro -->
@@ -206,20 +209,20 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
             <div class="pago" *ngFor="let p of pagos.controls; let i = index" [formGroupName]="i">
               <span class="pn">Pago {{ i + 1 }}</span>
               <app-select [options]="tipoPagoOptions" formControlName="tipoPago"></app-select>
-              <input class="ui-control" type="number" formControlName="monto" placeholder="Monto" />
+              <input class="ui-control" type="number" inputmode="numeric" formControlName="monto" placeholder="Monto" />
               <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" *ngIf="pagos.length > 1" (click)="quitarPago(i)">×</button>
             </div>
             <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="agregarPago()">Agregar pago</button>
           </div>
 
           <!-- Con un solo pago, todos los productos se asocian a él automáticamente. -->
-          <table class="ui-table" *ngIf="pagos.length > 1">
+          <table class="ui-table ui-table--cards asignacion" *ngIf="pagos.length > 1">
             <thead><tr><th>Producto</th><th>Monto</th><th>Pago</th></tr></thead>
             <tbody>
               <tr *ngFor="let it of c.items">
-                <td>{{ it.producto_nombre }}</td>
-                <td class="mono">{{ montoProducto(it) | clp }}</td>
-                <td>
+                <td data-label="Producto">{{ it.producto_nombre }}</td>
+                <td data-label="Monto" class="mono">{{ montoProducto(it) | clp }}</td>
+                <td data-label="Pago">
                   <app-select
                     [options]="pagoOptions()"
                     [value]="asignaciones()[it.id] ?? null"
@@ -233,23 +236,32 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
           <div class="propina">
             <span class="pl">Propina</span>
             <div class="pct-row">
+              <button
+                type="button"
+                class="ui-pill"
+                *ngFor="let pct of propinaPcts"
+                [class.on]="!propinaManual() && propinaPorcentaje() === pct"
+                (click)="elegirPropinaPct(pct)"
+              >
+                {{ pct }}%
+              </button>
               <input
                 class="ui-control pct-input"
                 type="number"
+                inputmode="numeric"
                 min="0"
                 max="100"
-                list="propina-sugeridas"
                 placeholder="%"
-                [value]="propinaManual() ? '' : (propinaPorcentaje() ?? '')"
+                aria-label="Otro porcentaje"
+                [value]="propinaManual() || esPctSugerido() ? '' : (propinaPorcentaje() ?? '')"
                 (change)="cambiarPropinaPctManual($any($event.target).value)"
               />
-              <datalist id="propina-sugeridas">
-                <option *ngFor="let pct of propinaPcts" [value]="pct"></option>
-              </datalist>
               <span class="pct-signo">%</span>
               <input
                 class="ui-control pct-monto"
                 type="number"
+                inputmode="numeric"
+                aria-label="Monto de propina"
                 min="0"
                 formControlName="propina"
                 (input)="onPropinaMontoInput()"
@@ -269,37 +281,55 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
   `,
   styles: [
     `
-      .ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+      // Cabecera fija arriba del sheet; el margen negativo cubre el padding del sheet (18px).
+      .ph {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        position: sticky; top: -18px; z-index: 3;
+        margin: -18px -18px 12px; padding: 10px 10px 10px 18px;
+        background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+      }
       .ph strong { font-size: 1.05rem; }
       .estado { margin-left: 8px; text-transform: capitalize; }
       .estado.ocupada, .estado.en_preparacion { color: var(--color-navy); background: var(--color-occupied); }
       .estado.entregada { color: #166534; background: #dcfce7; }
       .estado.pagada { color: var(--color-muted); background: var(--color-canvas); }
-      .x { border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--color-muted); cursor: pointer; padding: 4px 8px; }
+      .x {
+        flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+        border: 0; border-radius: var(--radius-sm); background: none;
+        font-size: 1.6rem; line-height: 1; color: var(--color-muted); cursor: pointer;
+      }
       .tc { max-width: 320px; margin-bottom: 14px; }
 
       .catalogo { margin: 12px 0 16px; }
       .buscar { position: relative; margin-bottom: 10px; }
       .buscar .ui-control { width: 100%; padding-right: 36px; }
       .buscar-x {
-        position: absolute; top: 0; right: 0; height: 100%; width: 36px;
+        position: absolute; top: 0; right: 0; height: 100%; width: 44px;
         border: 0; background: none; color: var(--color-muted); font-size: 1.2rem; line-height: 1; cursor: pointer;
       }
-      .buscar-x:hover { color: var(--color-ink); }
       .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+      // El catálogo scrollea por su cuenta para que el pedido quede cerca; contain evita
+      // que el gesto pase al sheet al llegar al final.
       .prod-grid {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px;
-        max-height: min(320px, 42vh); overflow-y: auto; padding-right: 4px;
+        max-height: min(320px, 42vh); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px;
+      }
+      @media (max-width: 600px) {
+        .prod-grid { max-height: 46vh; max-height: 46dvh; }
       }
       .prod {
         display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left;
-        min-height: 58px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+        min-width: 0; min-height: 58px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
         background: var(--color-surface); font: inherit; cursor: pointer;
       }
-      .prod:hover { border-color: var(--color-navy); background: var(--color-canvas); }
+      @media (hover: hover) {
+        .buscar-x:hover { color: var(--color-ink); }
+        .prod:hover { border-color: var(--color-navy); background: var(--color-canvas); }
+        .qbtn:hover { background: var(--color-canvas); }
+      }
       .prod:disabled { opacity: 0.55; cursor: default; }
       .prod.busy { opacity: 1; border-color: var(--color-navy); }
-      .prod .pnombre { font-weight: 600; font-size: 0.9rem; line-height: 1.15; }
+      .prod .pnombre { max-width: 100%; font-weight: 600; font-size: 0.9rem; line-height: 1.15; overflow-wrap: anywhere; }
       .prod .pprecio { font-size: 0.8rem; color: var(--color-muted); }
       .prod.busy .pprecio { color: var(--color-navy); font-weight: 600; }
       .empty { color: var(--color-muted); font-size: 0.9rem; }
@@ -314,16 +344,48 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
       .est-item.listo { background: #dcfce7; color: #166534; }
       .est-item.entregado { background: var(--color-occupied); color: var(--color-navy); }
 
-      .qty { display: inline-flex; align-items: center; gap: 8px; }
+      .qty { display: inline-flex; align-items: center; gap: 6px; }
       .qbtn {
-        width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 8px;
-        background: var(--color-surface); color: var(--color-navy); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer;
+        width: 44px; height: 44px; border: 1px solid var(--color-border); border-radius: 8px;
+        background: var(--color-surface); color: var(--color-navy); font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer;
+        touch-action: manipulation;
       }
-      .qbtn:hover { background: var(--color-canvas); }
-      .qval { min-width: 22px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .qval { min-width: 26px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .por { display: none; }
 
-      .resumen { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
-      .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+      // Celular: fila compacta en vez de una tarjeta con una línea por columna.
+      //   Por enviar: producto | subtotal  /  − n +  | quitar
+      //   Envíos:     n× producto | subtotal  /  estado | entregar
+      @media (max-width: 600px) {
+        .items-scroll { max-height: none; overflow: visible; }
+        .compacta tr {
+          display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+          align-items: center; column-gap: 10px; row-gap: 8px; padding: 10px 12px;
+        }
+        .compacta td { display: flex; align-items: center; width: auto; padding: 0; border-top: 0; text-align: left; }
+        .compacta td + td { border-top: 0; }
+        .compacta td::before { content: none; }
+        .compacta .c-prod { grid-column: 1 / 3; grid-row: 1; font-weight: 600; color: var(--color-ink); }
+        .compacta .c-sub { grid-column: 3; grid-row: 1; justify-content: flex-end; }
+        .compacta .c-cant { grid-column: 1 / 3; grid-row: 2; }
+        .compacta .c-acc { grid-column: 3; grid-row: 2; justify-content: flex-end; }
+        // En los envíos la cantidad va antes del producto ("2× Empanada").
+        .compacta .c-est { grid-column: 1 / 3; grid-row: 2; }
+        .compacta tr:has(.c-est) .c-cant { grid-column: 1; grid-row: 1; color: var(--color-muted); }
+        .compacta tr:has(.c-est) .c-prod { grid-column: 2; }
+        .compacta tr:has(.c-est) .por { display: inline; }
+        .compacta .c-acc .ui-btn--sm { min-height: 44px; min-width: 44px; }
+      }
+
+      .resumen { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
+      .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+      .acciones:empty { display: none; }
+      // Pie fijo abajo: el margen negativo cubre el padding del sheet (18px).
+      .pie {
+        position: sticky; bottom: -18px; z-index: 3;
+        margin: 14px -18px 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+        background: var(--color-surface); border-top: 1px solid var(--color-border);
+      }
       .cobro { border-top: 1px solid var(--color-border); margin-top: 16px; padding-top: 14px; }
       .cobro h4 { margin: 0 0 12px; font-size: 0.95rem; font-weight: 700; }
       .cobro form { display: flex; flex-direction: column; gap: 12px; }
@@ -333,6 +395,13 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
       .pago .pn { font-size: 0.8rem; font-weight: 600; color: var(--color-muted); min-width: 56px; }
       .pago .ui-control { flex: 1 1 auto; min-width: 0; }
       .pago app-select { flex: 1 1 auto; min-width: 0; }
+      @media (max-width: 480px) {
+        .pago { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+        .pago .ui-control { grid-column: 1 / -1; grid-row: 2; }
+      }
+      @media (max-width: 600px) {
+        .asignacion td app-select { flex: 1 1 auto; min-width: 0; max-width: 65%; }
+      }
 
       .propina { display: flex; flex-direction: column; gap: 8px; }
       .propina .pl { font-size: 0.8125rem; font-weight: 600; color: var(--color-ink-2); }
@@ -753,7 +822,12 @@ export class ComandaPanelComponent implements OnInit {
     );
   }
 
-  private elegirPropinaPct(pct: number): void {
+  esPctSugerido(): boolean {
+    const pct = this.propinaPorcentaje();
+    return pct !== null && this.propinaPcts.includes(pct);
+  }
+
+  elegirPropinaPct(pct: number): void {
     this.propinaPorcentaje.set(pct);
     this.propinaManual.set(false);
     this.formCobro.controls.propina.setValue(this.calcularPropina(pct));
