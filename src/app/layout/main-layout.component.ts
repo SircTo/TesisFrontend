@@ -36,7 +36,7 @@ interface AvisoInventario {
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, NgIcon, ToastHostComponent],
   template: `
-    <header class="topbar no-imprimir">
+    <header class="topbar no-imprimir" data-cabecera-fija>
       <div class="bar">
         <a class="brand" routerLink="/inicio">
           <span class="brand-logo">

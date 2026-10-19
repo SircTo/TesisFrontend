@@ -1,5 +1,12 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { NgIcon } from '@ng-icons/core';
+
+import { PosicionPanel, calcularPosicionPanel } from './posicion-panel.util';
+
+// Medidas aproximadas del panel abierto, para decidir hacia dónde abrirlo.
+const ANCHO_PANEL = 260;
+const ALTO_PANEL = 260;
 
 /**
  * Selector de mes propio (estilizado, no depende del calendario nativo del navegador).
@@ -10,7 +17,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-month-picker',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NgIcon],
   template: `
     <button type="button" class="mp-trigger ui-control" (click)="toggle()" [class.abierto]="abierto()">
       <span>{{ etiqueta() }}</span>
@@ -20,11 +27,15 @@ import { CommonModule } from '@angular/common';
       </svg>
     </button>
 
-    <div class="mp-panel" *ngIf="abierto()">
+    <div class="mp-panel" *ngIf="abierto()" [class.a-la-derecha]="posicion().derecha" [class.hacia-arriba]="posicion().arriba">
       <div class="mp-head">
-        <button type="button" class="mp-nav" (click)="cambiarAnio(-1)" aria-label="Año anterior">‹</button>
+        <button type="button" class="mp-nav" (click)="cambiarAnio(-1)" aria-label="Año anterior">
+          <ng-icon name="matChevronLeftOutline" size="20" aria-hidden="true"></ng-icon>
+        </button>
         <strong>{{ vistaAnio() }}</strong>
-        <button type="button" class="mp-nav" (click)="cambiarAnio(1)" aria-label="Año siguiente">›</button>
+        <button type="button" class="mp-nav" (click)="cambiarAnio(1)" aria-label="Año siguiente">
+          <ng-icon name="matChevronRightOutline" size="20" aria-hidden="true"></ng-icon>
+        </button>
       </div>
       <div class="mp-grid">
         <button
@@ -42,6 +53,8 @@ import { CommonModule } from '@angular/common';
   styles: [
     `
       :host { position: relative; display: inline-block; }
+      // En celular ocupa el ancho disponible, como los demás controles.
+      @media (max-width: 480px) { :host { display: block; } }
 
       .mp-trigger {
         display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -56,13 +69,15 @@ import { CommonModule } from '@angular/common';
         background: var(--color-surface); border: 1px solid var(--color-border);
         border-radius: var(--radius-md); box-shadow: var(--shadow-overlay);
       }
+      .mp-panel.a-la-derecha { left: auto; right: 0; }
+      .mp-panel.hacia-arriba { top: auto; bottom: calc(100% + 6px); }
       .mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
       .mp-head strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
       .mp-nav {
-        width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 8px;
-        background: var(--color-surface); color: var(--color-navy); font-size: 1.1rem; line-height: 1; cursor: pointer;
+        width: 40px; height: 40px; display: grid; place-items: center;
+        border: 1px solid var(--color-border); border-radius: 8px;
+        background: var(--color-surface); color: var(--color-navy); cursor: pointer;
       }
-      .mp-nav:hover { background: var(--color-canvas); }
 
       .mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
       .mp-mes {
@@ -70,7 +85,10 @@ import { CommonModule } from '@angular/common';
         background: var(--color-canvas); color: var(--color-ink-2);
         font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
       }
-      .mp-mes:hover { background: var(--color-occupied); }
+      @media (hover: hover) {
+        .mp-nav:hover { background: var(--color-canvas); }
+        .mp-mes:hover { background: var(--color-occupied); }
+      }
       .mp-mes.sel { background: var(--color-navy); color: #fff; }
 
       @media (prefers-reduced-motion: reduce) {
@@ -89,6 +107,7 @@ export class MonthPickerComponent {
   readonly meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
   readonly abierto = signal(false);
+  readonly posicion = signal<PosicionPanel>({ derecha: false, arriba: false });
   readonly vistaAnio = signal(new Date().getFullYear());
 
   private valor = '';
@@ -106,6 +125,7 @@ export class MonthPickerComponent {
   }
 
   toggle(): void {
+    if (!this.abierto()) this.posicion.set(calcularPosicionPanel(this.host.nativeElement, ANCHO_PANEL, ALTO_PANEL));
     this.abierto.update((v) => !v);
   }
 
@@ -132,5 +152,10 @@ export class MonthPickerComponent {
     if (this.abierto() && !this.host.nativeElement.contains(e.target as Node)) {
       this.abierto.set(false);
     }
+  }
+
+  @HostListener('keydown.escape')
+  onEscape(): void {
+    this.abierto.set(false);
   }
 }

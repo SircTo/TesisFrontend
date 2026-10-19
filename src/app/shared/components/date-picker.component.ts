@@ -11,6 +11,13 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { NgIcon } from '@ng-icons/core';
+
+import { PosicionPanel, calcularPosicionPanel } from './posicion-panel.util';
+
+// Medidas aproximadas del panel abierto, para decidir hacia dónde abrirlo.
+const ANCHO_PANEL = 280;
+const ALTO_PANEL = 330;
 
 /**
  * Selector de fecha propio (calendario estilizado, no depende del nativo del navegador).
@@ -20,7 +27,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 @Component({
   selector: 'app-date-picker',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NgIcon],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DatePickerComponent), multi: true }],
   template: `
     <button
@@ -37,11 +44,15 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       </svg>
     </button>
 
-    <div class="dp-panel" *ngIf="abierto()">
+    <div class="dp-panel" *ngIf="abierto()" [class.a-la-derecha]="posicion().derecha" [class.hacia-arriba]="posicion().arriba">
       <div class="dp-head">
-        <button type="button" class="dp-nav" (click)="cambiarMes(-1)" aria-label="Mes anterior">‹</button>
+        <button type="button" class="dp-nav" (click)="cambiarMes(-1)" aria-label="Mes anterior">
+          <ng-icon name="matChevronLeftOutline" size="20" aria-hidden="true"></ng-icon>
+        </button>
         <strong>{{ nombreMes() }} {{ vistaAnio() }}</strong>
-        <button type="button" class="dp-nav" (click)="cambiarMes(1)" aria-label="Mes siguiente">›</button>
+        <button type="button" class="dp-nav" (click)="cambiarMes(1)" aria-label="Mes siguiente">
+          <ng-icon name="matChevronRightOutline" size="20" aria-hidden="true"></ng-icon>
+        </button>
       </div>
       <div class="dp-semana">
         <span *ngFor="let d of diasSemana">{{ d }}</span>
@@ -85,13 +96,15 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         background: var(--color-surface); border: 1px solid var(--color-border);
         border-radius: var(--radius-md); box-shadow: var(--shadow-overlay);
       }
+      .dp-panel.a-la-derecha { left: auto; right: 0; }
+      .dp-panel.hacia-arriba { top: auto; bottom: calc(100% + 6px); }
       .dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
       .dp-head strong { font-size: 0.95rem; }
       .dp-nav {
-        width: 32px; height: 32px; border: 1px solid var(--color-border); border-radius: 8px;
-        background: var(--color-surface); color: var(--color-navy); font-size: 1.1rem; line-height: 1; cursor: pointer;
+        width: 40px; height: 40px; display: grid; place-items: center;
+        border: 1px solid var(--color-border); border-radius: 8px;
+        background: var(--color-surface); color: var(--color-navy); cursor: pointer;
       }
-      .dp-nav:hover { background: var(--color-canvas); }
 
       .dp-semana, .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
       .dp-semana {
@@ -103,16 +116,18 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         background: none; color: var(--color-ink-2); font: inherit; font-size: 0.85rem;
         font-variant-numeric: tabular-nums; cursor: pointer;
       }
-      .dp-dia:hover { background: var(--color-canvas); }
+      @media (hover: hover) {
+        .dp-nav:hover, .dp-dia:hover { background: var(--color-canvas); }
+        .dp-limpiar:hover { text-decoration: underline; }
+      }
       .dp-dia.hoy { border-color: var(--color-border); font-weight: 700; }
       .dp-dia.sel { background: var(--color-navy); color: #fff; border-color: var(--color-navy); font-weight: 600; }
 
       .dp-pie { margin-top: 8px; display: flex; justify-content: flex-end; }
       .dp-limpiar {
-        border: 0; background: none; color: var(--color-navy); font: inherit; font-size: 0.8rem;
-        font-weight: 600; cursor: pointer; padding: 4px 6px;
+        min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+        background: none; color: var(--color-navy); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
       }
-      .dp-limpiar:hover { text-decoration: underline; }
     `,
   ],
 })
@@ -126,6 +141,7 @@ export class DatePickerComponent implements ControlValueAccessor {
   readonly diasSemana = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
   readonly abierto = signal(false);
+  readonly posicion = signal<PosicionPanel>({ derecha: false, arriba: false });
   readonly deshabilitado = signal(false);
   readonly valor = signal<string>('');
 
@@ -178,7 +194,9 @@ export class DatePickerComponent implements ControlValueAccessor {
   }
 
   toggle(): void {
-    if (!this.deshabilitado()) this.abierto.update((v) => !v);
+    if (this.deshabilitado()) return;
+    if (!this.abierto()) this.posicion.set(calcularPosicionPanel(this.host.nativeElement, ANCHO_PANEL, ALTO_PANEL));
+    this.abierto.update((v) => !v);
   }
 
   cambiarMes(delta: number): void {

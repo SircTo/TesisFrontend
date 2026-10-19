@@ -12,6 +12,11 @@ import {
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { calcularPosicionPanel } from './posicion-panel.util';
+
+// Alto máximo del panel (igual al max-height del CSS).
+const ALTO_MAX_PANEL = 260;
+
 export interface SelectOption {
   value: string | number | null;
   label: string;
@@ -45,7 +50,7 @@ export interface SelectOption {
       </svg>
     </button>
 
-    <div class="sel-panel" *ngIf="abierto()" role="listbox">
+    <div class="sel-panel" *ngIf="abierto()" role="listbox" [class.hacia-arriba]="haciaArriba()">
       <button
         type="button"
         class="sel-opt"
@@ -67,7 +72,7 @@ export interface SelectOption {
         display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
         width: 100%; cursor: pointer; color: var(--color-ink); text-align: left;
       }
-      .sel-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sel-trigger span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .sel-trigger .placeholder { color: var(--color-muted); font-weight: 400; }
       .sel-trigger svg { color: var(--color-muted); flex: 0 0 auto; }
       .sel-trigger.abierto { border-color: var(--color-navy); box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15); }
@@ -79,12 +84,15 @@ export interface SelectOption {
         background: var(--color-surface); border: 1px solid var(--color-border);
         border-radius: var(--radius-md); box-shadow: var(--shadow-overlay);
         display: flex; flex-direction: column; gap: 2px;
+        overscroll-behavior: contain;
       }
+      .sel-panel.hacia-arriba { top: auto; bottom: calc(100% + 6px); }
       .sel-opt {
-        text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+        flex: none; text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
         background: none; color: var(--color-ink-2); font: inherit; font-size: 0.9rem; cursor: pointer;
       }
-      .sel-opt:hover { background: var(--color-canvas); }
+      @media (pointer: coarse) { .sel-opt { min-height: 44px; } }
+      @media (hover: hover) { .sel-opt:hover { background: var(--color-canvas); } }
       .sel-opt.sel { background: var(--color-navy); color: #fff; font-weight: 600; }
     `,
   ],
@@ -101,6 +109,7 @@ export class SelectComponent implements ControlValueAccessor {
 
   readonly valor = signal<string | number | null>(null);
   readonly abierto = signal(false);
+  readonly haciaArriba = signal(false);
   readonly deshabilitado = signal(false);
 
   private onChange: (v: string | number | null) => void = () => {};
@@ -120,7 +129,12 @@ export class SelectComponent implements ControlValueAccessor {
   }
 
   toggle(): void {
-    if (!this.deshabilitado()) this.abierto.update((v) => !v);
+    if (this.deshabilitado()) return;
+    if (!this.abierto()) {
+      const alto = Math.min(ALTO_MAX_PANEL, this.options.length * 46 + 14);
+      this.haciaArriba.set(calcularPosicionPanel(this.host.nativeElement, 0, alto).arriba);
+    }
+    this.abierto.update((v) => !v);
   }
 
   elegir(o: SelectOption): void {
