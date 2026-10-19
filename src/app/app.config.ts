@@ -1,6 +1,16 @@
 import { ApplicationConfig } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideIcons } from '@ng-icons/core';
+import {
+  matChevronLeftOutline,
+  matChevronRightOutline,
+  matCloseOutline,
+  matExpandLessOutline,
+  matExpandMoreOutline,
+  matScheduleOutline,
+  matWarningAmberOutline,
+} from '@ng-icons/material-icons/outline';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -10,5 +20,16 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    // Iconos de Material disponibles en toda la app (<ng-icon name="...">). Solo los
+    // registrados aquí entran al bundle.
+    provideIcons({
+      matChevronLeftOutline,
+      matChevronRightOutline,
+      matCloseOutline,
+      matExpandLessOutline,
+      matExpandMoreOutline,
+      matScheduleOutline,
+      matWarningAmberOutline,
+    }),
   ],
 };

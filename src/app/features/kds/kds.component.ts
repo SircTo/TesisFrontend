@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 
 import { AuthService } from '../../core/services/auth.service';
 import { esRolEstacion } from '../../core/models/rol.model';
@@ -24,7 +25,7 @@ function leerSonido(): boolean {
 @Component({
   selector: 'app-kds',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, NgIcon],
   template: `
     <div class="kds">
       <header class="top">
@@ -66,8 +67,9 @@ function leerSonido(): boolean {
       </div>
 
       <section class="recientes" *ngIf="recientes().length > 0">
-        <button type="button" class="tb" (click)="verRecientes.set(!verRecientes())">
-          Recién listos ({{ recientes().length }}) {{ verRecientes() ? '▲' : '▼' }}
+        <button type="button" class="tb" [attr.aria-expanded]="verRecientes()" (click)="verRecientes.set(!verRecientes())">
+          Recién listos ({{ recientes().length }})
+          <ng-icon [name]="verRecientes() ? 'matExpandLessOutline' : 'matExpandMoreOutline'" size="20" aria-hidden="true"></ng-icon>
         </button>
         <ul *ngIf="verRecientes()">
           <li *ngFor="let r of recientes(); trackBy: porReciente">
@@ -94,7 +96,7 @@ function leerSonido(): boolean {
       .tb {
         min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--color-border);
         background: var(--color-surface); color: var(--color-ink-2); font: inherit; font-size: 0.85rem; font-weight: 600;
-        cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+        cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
       }
       .top .tb { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.35); }
       .top .tb.on { background: rgba(255, 255, 255, 0.18); }

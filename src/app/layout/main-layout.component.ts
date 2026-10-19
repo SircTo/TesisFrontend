@@ -14,13 +14,18 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { NgIcon } from '@ng-icons/core';
 
 import { AuthService } from '../core/services/auth.service';
 import { CajaService } from '../core/services/caja.service';
 import { ToastHostComponent } from '../shared/components/toast-host.component';
 import { InventarioService } from '../features/inventario/inventario.service';
 
+const ICONO_STOCK = 'matWarningAmberOutline';
+const ICONO_VENCER = 'matScheduleOutline';
+
 interface AvisoInventario {
+  icono: string;
   texto: string;
   ruta: string;
   seccion: string;
@@ -29,7 +34,7 @@ interface AvisoInventario {
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ToastHostComponent],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, NgIcon, ToastHostComponent],
   template: `
     <header class="topbar no-imprimir">
       <div class="bar">
@@ -88,14 +93,18 @@ interface AvisoInventario {
           [attr.aria-expanded]="avisosAbiertos()"
           (click)="avisosAbiertos.set(!avisosAbiertos())"
         >
+          <ng-icon name="matWarningAmberOutline" size="20" aria-hidden="true"></ng-icon>
           <strong>{{ avisos().length }} {{ avisos().length === 1 ? 'aviso' : 'avisos' }} de inventario</strong>
           <span class="avisos-ver">{{ avisosAbiertos() ? 'Ocultar' : 'Ver' }}</span>
         </button>
-        <button type="button" class="cerrar-alerta" (click)="avisosCerrados.set(true)" aria-label="Cerrar avisos">×</button>
+        <button type="button" class="cerrar-alerta" (click)="avisosCerrados.set(true)" aria-label="Cerrar avisos">
+          <ng-icon name="matCloseOutline" size="20" aria-hidden="true"></ng-icon>
+        </button>
       </div>
       <ul class="avisos-lista" *ngIf="avisosAbiertos()">
         <li *ngFor="let a of avisos()">
-          {{ a.texto }} — <a [routerLink]="a.ruta">revisar en {{ a.seccion }}</a>
+          <ng-icon [name]="a.icono" size="18" aria-hidden="true"></ng-icon>
+          <span>{{ a.texto }} — <a [routerLink]="a.ruta">revisar en {{ a.seccion }}</a></span>
         </li>
       </ul>
     </section>
@@ -348,11 +357,21 @@ interface AvisoInventario {
         text-decoration: underline;
       }
       .avisos-lista {
+        list-style: none;
         margin: 0 0 6px;
-        padding-left: 18px;
+        padding: 0;
+      }
+      .avisos-lista li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .avisos-lista li ng-icon {
+        flex: none;
+        margin-top: 2px;
       }
       .avisos-lista li + li {
-        margin-top: 4px;
+        margin-top: 6px;
       }
       .cerrar-alerta {
         flex: none;
@@ -441,13 +460,13 @@ export class MainLayoutComponent implements OnInit, AfterViewInit {
 
   readonly avisos = computed<AvisoInventario[]>(() =>
     [
-      { n: this.avisosProductos(), texto: 'producto(s) con stock bajo', ruta: '/inventario', seccion: 'Inventario' },
-      { n: this.avisosMateriaPrima(), texto: 'materia(s) prima(s) con stock bajo', ruta: '/materias-primas', seccion: 'Materias primas' },
-      { n: this.productosPorVencer(), texto: 'producto(s) por vencer/vencido(s)', ruta: '/inventario', seccion: 'Inventario' },
-      { n: this.materiasPrimasPorVencer(), texto: 'materia(s) prima(s) por vencer/vencida(s)', ruta: '/materias-primas', seccion: 'Materias primas' },
+      { n: this.avisosProductos(), icono: ICONO_STOCK, texto: 'producto(s) con stock bajo', ruta: '/inventario', seccion: 'Inventario' },
+      { n: this.avisosMateriaPrima(), icono: ICONO_STOCK, texto: 'materia(s) prima(s) con stock bajo', ruta: '/materias-primas', seccion: 'Materias primas' },
+      { n: this.productosPorVencer(), icono: ICONO_VENCER, texto: 'producto(s) por vencer/vencido(s)', ruta: '/inventario', seccion: 'Inventario' },
+      { n: this.materiasPrimasPorVencer(), icono: ICONO_VENCER, texto: 'materia(s) prima(s) por vencer/vencida(s)', ruta: '/materias-primas', seccion: 'Materias primas' },
     ]
       .filter((a) => a.n > 0)
-      .map((a) => ({ texto: `${a.n} ${a.texto}`, ruta: a.ruta, seccion: a.seccion }))
+      .map((a) => ({ icono: a.icono, texto: `${a.n} ${a.texto}`, ruta: a.ruta, seccion: a.seccion }))
   );
   readonly avisosCerrados = signal(false);
   // En celular parten plegados para no empujar el contenido fuera de la pantalla.

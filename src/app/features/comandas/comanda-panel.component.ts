@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgIcon } from '@ng-icons/core';
 
 import { ComandasService } from './comandas.service';
 import { VentasService } from '../ventas/ventas.service';
@@ -25,7 +26,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
 @Component({
   selector: 'app-comanda-panel',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ClpPipe, SelectComponent],
+  imports: [CommonModule, ReactiveFormsModule, NgIcon, ClpPipe, SelectComponent],
   template: `
     <div class="panel" *ngIf="sel() as c">
       <header class="ph">
@@ -34,7 +35,9 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
           <span class="mesa" *ngIf="mesaNumero"> · Mesa {{ mesaNumero }}</span>
           <span class="ui-badge estado" [ngClass]="c.estado">{{ c.estado }}</span>
         </div>
-        <button type="button" class="x" aria-label="Cerrar" (click)="cerrar.emit()">×</button>
+        <button type="button" class="x" aria-label="Cerrar" (click)="cerrar.emit()">
+          <ng-icon name="matCloseOutline" size="24" aria-hidden="true"></ng-icon>
+        </button>
       </header>
 
       <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
@@ -50,7 +53,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
             (input)="busqueda.set($any($event.target).value)"
           />
           <button type="button" class="buscar-x" *ngIf="busqueda()" aria-label="Limpiar búsqueda" (click)="busqueda.set('')">
-            ×
+            <ng-icon name="matCloseOutline" size="20" aria-hidden="true"></ng-icon>
           </button>
         </div>
 
@@ -105,7 +108,9 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
                   </td>
                   <td data-label="Subtotal" class="mono c-sub">{{ subtotalItem(it) | clp }}</td>
                   <td data-label="" class="c-acc">
-                    <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [disabled]="procesandoItemId() !== null" aria-label="Quitar producto" (click)="quitarItem(it.id)">×</button>
+                    <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" [disabled]="procesandoItemId() !== null" aria-label="Quitar producto" (click)="quitarItem(it.id)">
+                      <ng-icon name="matCloseOutline" size="18" aria-hidden="true"></ng-icon>
+                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -210,7 +215,9 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
               <span class="pn">Pago {{ i + 1 }}</span>
               <app-select [options]="tipoPagoOptions" formControlName="tipoPago"></app-select>
               <input class="ui-control" type="number" inputmode="numeric" formControlName="monto" placeholder="Monto" />
-              <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" *ngIf="pagos.length > 1" (click)="quitarPago(i)">×</button>
+              <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" *ngIf="pagos.length > 1" aria-label="Quitar pago" (click)="quitarPago(i)">
+                <ng-icon name="matCloseOutline" size="18" aria-hidden="true"></ng-icon>
+              </button>
             </div>
             <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="agregarPago()">Agregar pago</button>
           </div>
@@ -295,8 +302,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
       .estado.pagada { color: var(--color-muted); background: var(--color-canvas); }
       .x {
         flex: none; width: 44px; height: 44px; display: grid; place-items: center;
-        border: 0; border-radius: var(--radius-sm); background: none;
-        font-size: 1.6rem; line-height: 1; color: var(--color-muted); cursor: pointer;
+        border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-muted); cursor: pointer;
       }
       .tc { max-width: 320px; margin-bottom: 14px; }
 
@@ -304,8 +310,8 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
       .buscar { position: relative; margin-bottom: 10px; }
       .buscar .ui-control { width: 100%; padding-right: 36px; }
       .buscar-x {
-        position: absolute; top: 0; right: 0; height: 100%; width: 44px;
-        border: 0; background: none; color: var(--color-muted); font-size: 1.2rem; line-height: 1; cursor: pointer;
+        position: absolute; top: 0; right: 0; height: 100%; width: 44px; display: grid; place-items: center;
+        border: 0; background: none; color: var(--color-muted); cursor: pointer;
       }
       .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
       // El catálogo scrollea por su cuenta para que el pedido quede cerca; contain evita

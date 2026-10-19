@@ -1,10 +1,12 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { NgIcon } from '@ng-icons/core';
+
 import { SelectComponent, SelectOption } from './select.component';
 
 /**
- * Controles de paginación reutilizables (← Anterior / Página X de Y / Siguiente →).
+ * Controles de paginación reutilizables (Anterior / Página X de Y / Siguiente).
  * Opcionalmente muestra un selector de "elementos por página" (pasando [pageSizeOptions]).
  *
  * Uso:
@@ -14,7 +16,7 @@ import { SelectComponent, SelectOption } from './select.component';
 @Component({
   selector: 'app-paginacion',
   standalone: true,
-  imports: [CommonModule, SelectComponent],
+  imports: [CommonModule, NgIcon, SelectComponent],
   template: `
     <div class="pag" *ngIf="totalPaginas() > 1 || pageSizeOptions">
       <div class="controles" *ngIf="totalPaginas() > 1">
@@ -24,7 +26,8 @@ import { SelectComponent, SelectOption } from './select.component';
           [disabled]="page <= 1"
           (click)="ir(page - 1)"
         >
-          ← Anterior
+          <ng-icon name="matChevronLeftOutline" size="18" aria-hidden="true"></ng-icon>
+          <span class="txt">Anterior</span>
         </button>
         <span class="info">Página {{ page }} de {{ totalPaginas() }}</span>
         <button
@@ -33,7 +36,8 @@ import { SelectComponent, SelectOption } from './select.component';
           [disabled]="page >= totalPaginas()"
           (click)="ir(page + 1)"
         >
-          Siguiente →
+          <span class="txt">Siguiente</span>
+          <ng-icon name="matChevronRightOutline" size="18" aria-hidden="true"></ng-icon>
         </button>
       </div>
 
