@@ -21,6 +21,8 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
 
 type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimientos' | 'resumen';
 
+const MONTO_COMPACTO = new Intl.NumberFormat('es-CL', { notation: 'compact', maximumFractionDigits: 1 });
+
 @Component({
   selector: 'app-reportes',
   standalone: true,
@@ -183,7 +185,7 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
             <td data-label="Usuario">{{ m.usuario ?? '—' }}</td>
             <td data-label="Acción">{{ m.accion }}</td>
             <td data-label="Entidad">{{ m.entidad }}</td>
-            <td data-label="Detalle">{{ m.detalle }}</td>
+            <td data-label="Detalle" class="c-detalle">{{ m.detalle }}</td>
           </tr>
           <tr *ngIf="movimientos().length === 0"><td colspan="5" class="muted ui-cell-full">{{ vacio() }}</td></tr>
         </tbody>
@@ -191,6 +193,10 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
 
       <!-- Resumen por período -->
       <div *ngIf="tipo() === 'resumen'">
+        <!-- El gráfico va primero: en celular la tabla en tarjetas es larga. -->
+        <div class="grafico-wrap" [class.oculto]="resumen().length === 0">
+          <canvas #canvasResumen></canvas>
+        </div>
         <table class="ui-table ui-table--cards">
           <thead><tr><th>Período</th><th>Ventas</th><th>Ingresos</th><th>Propinas</th></tr></thead>
           <tbody>
@@ -203,9 +209,6 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
             <tr *ngIf="resumen().length === 0"><td colspan="4" class="muted ui-cell-full">{{ vacio() }}</td></tr>
           </tbody>
         </table>
-        <div class="grafico-wrap">
-          <canvas #canvasResumen></canvas>
-        </div>
       </div>
 
       <app-paginacion
@@ -228,9 +231,13 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
       .panel { margin-bottom: 16px; }
       .tipo { max-width: 320px; margin-bottom: 14px; }
       .filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-      .filtros .ui-field { min-width: 150px; }
-      .filtros .campo-select { min-width: 200px; }
+      // Los campos crecen hasta llenar la fila (sin huecos al apilarse en celular).
+      .filtros .ui-field { flex: 1 1 180px; min-width: 0; max-width: 280px; }
       .chk-bajo { align-self: flex-end; min-height: 46px; }
+      @media (max-width: 480px) {
+        .filtros .ui-field { max-width: none; }
+        .filtros > .ui-btn { flex: 1 1 100%; }
+      }
 
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -242,7 +249,15 @@ type TipoReporte = 'ventas' | 'mas-vendidos' | 'ingresos' | 'stock' | 'movimient
       .t-val { display: block; margin-top: 4px; font-size: 1.25rem; }
 
       .subtitulo { font-size: 0.95rem; font-weight: 700; margin: 18px 0 10px; }
-      .grafico-wrap { max-width: 720px; margin-top: 16px; }
+      // Alto fijo (Chart.js pide un contenedor relativo propio): en celular no queda aplastado.
+      .grafico-wrap { position: relative; height: 280px; max-width: 720px; margin-bottom: 16px; }
+      .grafico-wrap.oculto { display: none; }
+      @media (max-width: 480px) { .grafico-wrap { height: 240px; } }
+
+      // Detalle de movimientos (texto largo): en tarjeta va bajo su etiqueta, alineado a la izquierda.
+      @media (max-width: 760px) {
+        .ui-table--cards td.c-detalle { flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+      }
     `,
   ],
 })
@@ -425,7 +440,16 @@ export class ReportesComponent implements OnInit, OnDestroy {
         labels: data.map((d) => d.etiqueta),
         datasets: [{ label: 'Ingresos', data: data.map((d) => d.ingresos_totales), backgroundColor: '#0f172a' }],
       },
-      options: { responsive: true, plugins: { legend: { display: false } } },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { autoSkip: true, maxRotation: 45 } },
+          // Montos compactos en el eje ("$1,5 M") para no quitarle ancho a las barras.
+          y: { ticks: { callback: (v) => '$' + MONTO_COMPACTO.format(Number(v)) } },
+        },
+      },
     });
   }
 }
