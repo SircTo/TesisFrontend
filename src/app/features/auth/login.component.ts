@@ -98,9 +98,11 @@ export function fechaPortada(d: Date): string {
       .login { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; }
 
       // ---------- Portada (panel oscuro) ----------
+      // Logo y saludo juntos al centro; el pie queda abajo, fuera del flujo.
       .portada {
-        display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
-        min-width: 0; padding: 48px;
+        position: relative;
+        display: flex; flex-direction: column; justify-content: center; gap: 40px;
+        min-width: 0; padding: 48px 48px 88px;
         background: var(--color-ink); color: #fff;
       }
       .logo { align-self: center; display: block; width: auto; height: auto; max-width: min(280px, 100%); max-height: 260px; object-fit: contain; }
@@ -110,7 +112,7 @@ export function fechaPortada(d: Date): string {
       }
       .saludo h1 em { font-style: normal; color: #6f9bd1; }
       .saludo p { margin: 14px 0 0; font-size: 18px; opacity: 0.65; }
-      .pie { font-size: 0.85rem; opacity: 0.5; }
+      .pie { position: absolute; left: 48px; bottom: 40px; font-size: 0.85rem; opacity: 0.5; }
 
       // ---------- Acceso ----------
       .acceso {
@@ -153,24 +155,26 @@ export function fechaPortada(d: Date): string {
         40%, 80% { transform: translateX(4px); }
       }
 
-      // ---------- Tablet vertical: portada como franja arriba ----------
+      // ---------- Vertical (tablet y celular): portada arriba, acceso abajo ----------
+      // La portada ocupa el alto sobrante (logo y saludo centrados en ella) y el
+      // formulario queda pegado abajo: no queda blanco vacío bajo "Entrar".
       @media (orientation: portrait), (max-width: 760px) {
-        .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-        .portada { flex-direction: row; align-items: center; padding: 24px 32px; }
-        .logo { max-width: 140px; max-height: 120px; }
-        .saludo { flex: 1 1 auto; min-width: 0; }
-        .saludo h1 { font-size: 48px; }
+        .login { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+        .portada { align-items: center; gap: 20px; padding: 32px; text-align: center; }
+        .logo { max-width: 200px; max-height: 180px; }
+        .saludo h1 { font-size: 56px; }
+        .saludo p { margin-top: 8px; }
         .pie { display: none; }
-        .acceso { justify-content: flex-start; padding-top: 40px; }
+        .acceso { padding: 32px 32px calc(40px + env(safe-area-inset-bottom)); }
       }
 
-      // ---------- Celular vertical: portada apilada y centrada ----------
+      // ---------- Celular vertical ----------
       @media (max-width: 599px) {
-        .portada { flex-direction: column; gap: 10px; padding: 20px 16px; text-align: center; }
-        .logo { max-width: 96px; max-height: 84px; }
-        .saludo h1 { font-size: 34px; }
+        .portada { gap: 14px; padding: 24px 16px; }
+        .logo { max-width: 140px; max-height: 120px; }
+        .saludo h1 { font-size: 38px; }
         .saludo p { margin-top: 6px; font-size: 15px; }
-        .acceso { padding: 24px 16px; gap: 14px; }
+        .acceso { padding: 24px 16px calc(28px + env(safe-area-inset-bottom)); gap: 14px; }
         .titulo { font-size: 18px; }
       }
 
@@ -180,7 +184,7 @@ export function fechaPortada(d: Date): string {
         .logo { max-height: 56px; }
         .saludo h1 { font-size: 28px; }
         .saludo p { margin-top: 2px; font-size: 13px; }
-        .acceso { padding-top: 16px; }
+        .acceso { padding-top: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
       }
 
       // Celular horizontal: poco alto, se mantienen las dos columnas compactas
