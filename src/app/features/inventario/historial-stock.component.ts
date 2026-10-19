@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { NgIcon } from '@ng-icons/core';
 
 import { InventarioService } from './inventario.service';
 import { MovimientoStock, TipoMovimientoStock } from '../../core/models/movimiento-stock.model';
@@ -12,13 +13,15 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
 @Component({
   selector: 'app-historial-stock',
   standalone: true,
-  imports: [CommonModule, PaginacionComponent],
+  imports: [CommonModule, NgIcon, PaginacionComponent],
   template: `
     <div class="backdrop" (click)="cerrar.emit()">
       <div class="dialog" (click)="$event.stopPropagation()">
         <header class="head">
           <strong>Historial de stock: {{ nombreProducto }}</strong>
-          <button type="button" class="x" aria-label="Cerrar" (click)="cerrar.emit()">×</button>
+          <button type="button" class="x" aria-label="Cerrar" (click)="cerrar.emit()">
+            <ng-icon name="matCloseOutline" size="24" aria-hidden="true"></ng-icon>
+          </button>
         </header>
 
         <p class="ui-alert" *ngIf="error()">{{ error() }}</p>
@@ -61,13 +64,20 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
         display: flex; align-items: center; justify-content: center; padding: 20px;
       }
       .dialog {
-        width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto;
+        width: 100%; max-width: 640px; max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
         background: var(--color-surface); border-radius: var(--radius-md);
         box-shadow: var(--shadow-overlay); padding: 18px;
       }
       .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
       .head strong { font-size: 1.05rem; }
-      .x { border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--color-muted); cursor: pointer; padding: 4px 8px; }
+      .x {
+        flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+        border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-muted); cursor: pointer;
+      }
+      @media (max-width: 480px) {
+        .backdrop { padding: 12px; }
+        .dialog { padding: 14px; }
+      }
 
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
