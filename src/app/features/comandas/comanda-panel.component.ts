@@ -356,7 +356,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
       // Celular: fila compacta en vez de una tarjeta con una línea por columna.
       //   Por enviar: producto | subtotal  /  − n +  | quitar
       //   Envíos:     n× producto | subtotal  /  estado | entregar
-      @media (max-width: 600px) {
+      @media (max-width: 760px) {
         .items-scroll { max-height: none; overflow: visible; }
         .compacta tr {
           display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
@@ -399,7 +399,7 @@ import { agruparPorEnvio, estadoItem } from './comanda.util';
         .pago { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
         .pago .ui-control { grid-column: 1 / -1; grid-row: 2; }
       }
-      @media (max-width: 600px) {
+      @media (max-width: 760px) {
         .asignacion td app-select { flex: 1 1 auto; min-width: 0; max-width: 65%; }
       }
 

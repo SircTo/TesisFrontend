@@ -65,6 +65,16 @@
 .ui-btn--block {
   width: 100%;
 }
+// En pantallas chicas un texto largo parte en dos líneas en vez de salirse de la pantalla.
+@media (max-width: 480px) {
+  .ui-btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
 
 // ---------- Campos de formulario ----------
 // .ui-field: envoltorio en columna; su texto es la etiqueta (pequeña, en negrita).
@@ -209,7 +219,7 @@ select.ui-control::-ms-expand {
 // Agrega .ui-table--cards a una .ui-table y pon data-label="Etiqueta" en cada <td>.
 // En pantallas chicas cada fila se apila como tarjeta (sin scroll horizontal).
 // Para celdas a lo ancho (fila vacía / mensajes) usa la clase .ui-cell-full.
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .ui-table--cards thead {
     display: none;
   }

@@ -118,7 +118,7 @@ import { PaginacionComponent } from '../../shared/components/paginacion.componen
       }
 
       // En móvil la fila de detalle ocupa todo el ancho, alineada a la izquierda.
-      @media (max-width: 600px) {
+      @media (max-width: 760px) {
         .ui-table--cards td.detalle-cell { display: block; text-align: left; }
         .ui-table--cards td.detalle-cell::before { content: none; }
       }
