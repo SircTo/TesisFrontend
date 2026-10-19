@@ -274,7 +274,8 @@ const PLANO_INTERVALO_MS = 10000;
         animation: fadeInBackdrop 0.25s ease-out forwards;
       }
       .sheet {
-        width: 100%; max-height: 85vh; overflow-y: auto;
+        // dvh: en el celular descuenta la barra del navegador (vh no lo hace).
+        width: 100%; max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
         background: var(--color-surface); border-radius: 16px 16px 0 0;
         box-shadow: var(--shadow-overlay); padding: 18px;
         // Nace oculto abajo; desliza recién cuando el panel avisa que cargó (.mostrar).
@@ -292,7 +293,7 @@ const PLANO_INTERVALO_MS = 10000;
       }
       @media (min-width: 720px) {
         .sheet-backdrop { align-items: center; justify-content: center; padding: 24px; }
-        .sheet { max-width: 640px; max-height: 88vh; border-radius: var(--radius-md); }
+        .sheet { max-width: 640px; max-height: 88vh; max-height: 88dvh; border-radius: var(--radius-md); }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -366,6 +367,17 @@ export class ZonasMesasComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.timerPlano);
+    this.bloquearScrollFondo(false);
+  }
+
+  // Con el panel abierto la página de atrás no debe moverse al deslizar dentro del sheet.
+  private bloquearScrollFondo(bloquear: boolean): void {
+    document.body.style.overflow = bloquear ? 'hidden' : '';
+  }
+
+  private mostrarPanel(comandaId: number): void {
+    this.panelComandaId.set(comandaId);
+    this.bloquearScrollFondo(true);
   }
 
   seleccionarZona(id: number): void {
@@ -451,7 +463,7 @@ export class ZonasMesasComponent implements OnInit, OnDestroy {
     if (m.estado === 'libre') {
       this.comandas.crear({ mesa_id: m.id }).subscribe({
         next: (c) => {
-          this.panelComandaId.set(c.id);
+          this.mostrarPanel(c.id);
           this.cargarMesas();
         },
         error: (err) => this.error.set(err?.error?.message ?? 'No se pudo crear la comanda.'),
@@ -462,7 +474,7 @@ export class ZonasMesasComponent implements OnInit, OnDestroy {
           const activa = lista.find(
             (c) => c.estado === 'abierta' || c.estado === 'en_preparacion' || c.estado === 'entregada'
           );
-          if (activa) this.panelComandaId.set(activa.id);
+          if (activa) this.mostrarPanel(activa.id);
           else this.error.set('No se encontró una comanda activa para esta mesa.');
         },
         error: (err) => this.error.set(err?.error?.message ?? 'No se pudo abrir la comanda.'),
@@ -492,6 +504,7 @@ export class ZonasMesasComponent implements OnInit, OnDestroy {
 
   private finalizarCierre(): void {
     this.panelComandaId.set(null);
+    this.bloquearScrollFondo(false);
     this.panelListo.set(false);
     this.cerrando.set(false);
     this.cargarMesas();
