@@ -100,18 +100,20 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
               <td data-label="Estado">
                 <span class="ui-badge" [ngClass]="m.estado === 'activo' ? '' : 'ui-badge--muted'">{{ m.estado }}</span>
               </td>
-              <td data-label="Acción" class="ta-right acciones-fila">
-                <button
-                  class="ui-btn ui-btn--secondary ui-btn--sm"
-                  type="button"
-                  *ngIf="puedeGestionar()"
-                  (click)="iniciarEdicion(m)"
-                >
-                  Editar
-                </button>
-                <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="verHistorial(m)">
-                  Historial
-                </button>
+              <td data-label="Acción" class="ta-right">
+                <div class="acciones-fila">
+                  <button
+                    class="ui-btn ui-btn--secondary ui-btn--sm"
+                    type="button"
+                    *ngIf="puedeGestionar()"
+                    (click)="iniciarEdicion(m)"
+                  >
+                    Editar
+                  </button>
+                  <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="verHistorial(m)">
+                    Historial
+                  </button>
+                </div>
               </td>
             </tr>
             <tr *ngIf="tabla().length === 0">
@@ -232,9 +234,10 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
       @media (max-width: 480px) { .form-actions .ui-btn { flex: 1 1 auto; } }
       .hint { font-weight: 400; font-size: 0.72rem; color: var(--color-muted); }
 
-      .buscar-input { margin-bottom: 14px; }
+      .buscar-input { width: 100%; margin-bottom: 14px; }
 
-      .editar { border-color: var(--color-navy); }
+      // scroll-margin: al llevar el formulario a la vista no queda bajo la cabecera fija.
+      .editar { border-color: var(--color-navy); scroll-margin-top: 110px; }
       .config .ui-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
       .config .hint { display: block; margin-top: 6px; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
@@ -457,6 +460,8 @@ export class MateriasPrimasComponent implements OnInit {
       estado: m.estado,
       fechaCaducidad: m.fecha_caducidad,
     });
+    // El formulario aparece bajo la lista: se lleva a la vista para que se note que se abrió.
+    setTimeout(() => document.querySelector('.editar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   cancelarEdicion(): void {

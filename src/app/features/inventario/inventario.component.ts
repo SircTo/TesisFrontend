@@ -117,18 +117,20 @@ import { HistorialStockComponent } from './historial-stock.component';
               <td data-label="Estado">
                 <span class="ui-badge" [ngClass]="p.estado === 'activo' ? '' : 'ui-badge--muted'">{{ p.estado }}</span>
               </td>
-              <td data-label="Acción" class="ta-right acciones-fila">
-                <button
-                  class="ui-btn ui-btn--secondary ui-btn--sm"
-                  type="button"
-                  *ngIf="puedeGestionar()"
-                  (click)="iniciarEdicion(p)"
-                >
-                  Editar
-                </button>
-                <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="verHistorial(p)">
-                  Historial
-                </button>
+              <td data-label="Acción" class="ta-right">
+                <div class="acciones-fila">
+                  <button
+                    class="ui-btn ui-btn--secondary ui-btn--sm"
+                    type="button"
+                    *ngIf="puedeGestionar()"
+                    (click)="iniciarEdicion(p)"
+                  >
+                    Editar
+                  </button>
+                  <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="verHistorial(p)">
+                    Historial
+                  </button>
+                </div>
               </td>
             </tr>
             <tr *ngIf="productosTabla().length === 0">
@@ -196,7 +198,7 @@ import { HistorialStockComponent } from './historial-stock.component';
                 <td data-label="Cantidad">
                   <input class="ui-control input-num" type="number" step="0.001" min="0" formControlName="cantidad" />
                 </td>
-                <td>
+                <td data-label="Acción">
                   <button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" (click)="quitarLineaReceta(i)">Quitar</button>
                 </td>
               </tr>
@@ -323,7 +325,7 @@ import { HistorialStockComponent } from './historial-stock.component';
 
       .filtros-tabla { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
       .buscar-input { flex: 1 1 220px; }
-      .filtros-tabla app-select { flex: 0 0 200px; }
+      .filtros-tabla app-select { flex: 1 1 200px; }
 
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip {
@@ -332,9 +334,11 @@ import { HistorialStockComponent } from './historial-stock.component';
       }
       .chip.off { background: var(--color-canvas); color: var(--color-muted); text-decoration: line-through; }
 
-      .editar { border-color: var(--color-navy); }
+      // scroll-margin: al llevar el formulario a la vista no queda bajo la cabecera fija.
+      .editar { border-color: var(--color-navy); scroll-margin-top: 110px; }
       .receta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border); }
       .receta h4 { font-size: 0.9rem; font-weight: 700; margin: 0 0 10px; }
+      .receta td app-select { flex: 1 1 auto; min-width: 0; }
       .input-num { max-width: 120px; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -629,6 +633,8 @@ export class InventarioComponent implements OnInit {
       estado: p.estado,
       fechaCaducidad: p.fecha_caducidad,
     });
+    // El formulario aparece bajo la lista: se lleva a la vista para que se note que se abrió.
+    setTimeout(() => document.querySelector('.editar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     const idEnEdicion = p.id;
     this.service.obtenerReceta(p.id).subscribe({
       next: (lineas) => {
