@@ -62,6 +62,12 @@
   border-radius: 8px;
   font-size: 0.85rem;
 }
+// Con el dedo, el botón chico igual llega a un área táctil cómoda.
+@media (pointer: coarse) {
+  .ui-btn--sm {
+    min-height: 44px;
+  }
+}
 .ui-btn--block {
   width: 100%;
 }
@@ -129,6 +135,7 @@ select.ui-control::-ms-expand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px; // área táctil: toda la fila (casilla + texto) responde al toque
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-ink-2);
@@ -173,6 +180,11 @@ select.ui-control::-ms-expand {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 18px;
+}
+@media (max-width: 480px) {
+  .ui-card {
+    padding: 14px;
+  }
 }
 
 // ---------- Pills ----------

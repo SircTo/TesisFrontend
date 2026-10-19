@@ -51,6 +51,19 @@ body {
   height: 100%;
 }
 
+html {
+  // Safari iOS no agranda el texto por su cuenta al girar el teléfono.
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
 body {
   margin: 0;
   background: var(--color-canvas);
@@ -64,6 +77,13 @@ body {
 
 button {
   font: inherit;
+}
+
+// Sin zoom por doble toque en controles (p. ej. tocar rápido + / − en la comanda).
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 // Utilidades de datos: monoespaciada y cifras alineadas en columna.
