@@ -47,6 +47,20 @@ function leerSonido(): boolean {
       <p class="aviso aviso--error" *ngIf="mensaje()">{{ mensaje() }}</p>
       <p class="vacio" *ngIf="cargado() && pendientes().length === 0">No hay pedidos pendientes.</p>
 
+      <!-- Arriba de los pedidos: deshacer un toque equivocado sin recorrer toda la lista. -->
+      <section class="recientes" *ngIf="recientes().length > 0">
+        <button type="button" class="tb" [attr.aria-expanded]="verRecientes()" (click)="verRecientes.set(!verRecientes())">
+          Recién listos ({{ recientes().length }})
+          <ng-icon [name]="verRecientes() ? 'matExpandLessOutline' : 'matExpandMoreOutline'" size="20" aria-hidden="true"></ng-icon>
+        </button>
+        <ul *ngIf="verRecientes()">
+          <li *ngFor="let r of recientes(); trackBy: porReciente">
+            <span>Mesa {{ r.mesa_numero }} · {{ r.cantidad }}× {{ r.producto_nombre }}</span>
+            <button type="button" class="tb" [disabled]="procesando()" (click)="deshacer(r)">Deshacer</button>
+          </li>
+        </ul>
+      </section>
+
       <div class="grid">
         <article class="ticket" *ngFor="let e of pendientes(); trackBy: porEnvio" [ngClass]="color(e)">
           <header class="th">
@@ -65,24 +79,11 @@ function leerSonido(): boolean {
           <button type="button" class="todo" [disabled]="procesando()" (click)="marcarEnvio(e.envio_id)">Todo listo</button>
         </article>
       </div>
-
-      <section class="recientes" *ngIf="recientes().length > 0">
-        <button type="button" class="tb" [attr.aria-expanded]="verRecientes()" (click)="verRecientes.set(!verRecientes())">
-          Recién listos ({{ recientes().length }})
-          <ng-icon [name]="verRecientes() ? 'matExpandLessOutline' : 'matExpandMoreOutline'" size="20" aria-hidden="true"></ng-icon>
-        </button>
-        <ul *ngIf="verRecientes()">
-          <li *ngFor="let r of recientes(); trackBy: porReciente">
-            <span>Mesa {{ r.mesa_numero }} · {{ r.cantidad }}× {{ r.producto_nombre }}</span>
-            <button type="button" class="tb" [disabled]="procesando()" (click)="deshacer(r)">Deshacer</button>
-          </li>
-        </ul>
-      </section>
     </div>
   `,
   styles: [
     `
-      :host { display: block; min-height: 100vh; background: var(--color-canvas); }
+      :host { display: block; min-height: 100vh; min-height: 100dvh; background: var(--color-canvas); }
       .kds { padding: 12px; max-width: 1600px; margin: 0 auto; }
       .top {
         display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -121,10 +122,11 @@ function leerSonido(): boolean {
         padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
         background: var(--color-canvas); font: inherit; cursor: pointer;
       }
-      .item:hover { border-color: var(--color-navy); }
+      @media (hover: hover) { .item:hover { border-color: var(--color-navy); } }
       .item:disabled { opacity: 0.6; cursor: default; }
       .cant { font-size: 1.3rem; font-weight: 800; color: var(--color-navy); }
       .nom { font-size: 1.1rem; font-weight: 600; align-self: center; }
+      .nom, .obs { min-width: 0; overflow-wrap: anywhere; }
       .obs {
         grid-column: 2; font-size: 0.9rem; font-weight: 600; color: var(--color-danger-strong);
         background: var(--color-danger-bg); border-radius: 6px; padding: 2px 6px; justify-self: start;
@@ -134,12 +136,14 @@ function leerSonido(): boolean {
         font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
       }
       .todo:disabled { opacity: 0.6; }
-      .recientes { margin-top: 16px; }
+      .recientes { margin-bottom: 12px; }
       .recientes ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
       .recientes li {
         display: flex; justify-content: space-between; align-items: center; gap: 10px;
         background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 6px 10px;
       }
+      .recientes li span { min-width: 0; overflow-wrap: anywhere; }
+      .recientes li .tb { flex: none; }
     `,
   ],
 })
