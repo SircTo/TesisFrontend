@@ -70,8 +70,10 @@ import { ToastService } from '../../shared/services/toast.service';
           <tbody>
             <tr *ngFor="let u of usuarios()">
               <td data-label="Nombre">
-                {{ u.nombre }}
-                <span class="cuenta" *ngIf="u.id === idActual">tu cuenta</span>
+                <span>
+                  {{ u.nombre }}
+                  <span class="cuenta" *ngIf="u.id === idActual">tu cuenta</span>
+                </span>
               </td>
               <td data-label="Correo" class="break">{{ u.correo }}</td>
               <td data-label="Rol">{{ rolLabel(u.rol) }}</td>
