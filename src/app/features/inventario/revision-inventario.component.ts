@@ -52,7 +52,7 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
                 >
                   {{ diferencia(it) > 0 ? '+' : '' }}{{ diferencia(it) }}
                 </td>
-                <td data-label="Observación">
+                <td data-label="Observación" class="c-obs">
                   <input
                     class="ui-control input-obs"
                     type="text"
@@ -89,9 +89,23 @@ import { StockInputDirective } from '../../shared/directives/stock-input.directi
       .input-obs { min-width: 180px; }
       .acciones { margin-top: 14px; }
 
-      .buscar-input { margin-bottom: 14px; }
+      .buscar-input { width: 100%; margin-bottom: 14px; }
       .revision-scroll { max-height: min(480px, 55vh); overflow-y: auto; }
       .revision-scroll thead th { position: sticky; top: 0; background: var(--color-surface); z-index: 1; }
+
+      // Celular (tabla en tarjetas): sin scroll propio, que scrollee la página; la observación
+      // va bajo su etiqueta a lo ancho y "Guardar revisión" queda fijo abajo.
+      @media (max-width: 760px) {
+        .revision-scroll { max-height: none; overflow: visible; }
+        td.c-obs { flex-direction: column; align-items: stretch; text-align: left; }
+        .input-obs { min-width: 0; width: 100%; }
+        .acciones {
+          position: sticky; bottom: 0; z-index: 2;
+          padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+          background: var(--color-canvas); border-top: 1px solid var(--color-border);
+        }
+        .acciones .ui-btn { width: 100%; }
+      }
 
       .muted { color: var(--color-muted); font-size: 0.9rem; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
