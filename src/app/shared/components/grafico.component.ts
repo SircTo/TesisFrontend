@@ -15,7 +15,7 @@ import { colorToken } from '../graficos/paleta';
   template: `
     <p class="muted" *ngIf="sinDatos">{{ vacio }}</p>
     <!-- Chart.js pide un contenedor relativo con alto propio. -->
-    <div class="wrap" *ngIf="!sinDatos" [style.--alto.px]="alto">
+    <div class="wrap" *ngIf="!sinDatos" [style.--alto.px]="alto ?? null">
       <canvas #canvas></canvas>
     </div>
   `,
@@ -23,14 +23,17 @@ import { colorToken } from '../graficos/paleta';
     `
       :host { display: block; min-width: 0; }
       .muted { color: var(--color-muted); font-size: 0.9rem; margin: 0; }
+      // Sin alto explícito: 280px, y 240px en celular. Un alto explícito se respeta siempre
+      // (p. ej. barras horizontales que crecen con la cantidad de categorías).
       .wrap { position: relative; height: var(--alto, 280px); }
-      @media (max-width: 480px) { .wrap { height: 240px; } }
+      @media (max-width: 480px) { .wrap { height: var(--alto, 240px); } }
     `,
   ],
 })
 export class GraficoComponent implements OnChanges, OnDestroy {
   @Input() config: ChartConfiguration | null = null;
-  @Input() alto = 280;
+  /** Alto en px. Si no se da, 280px (240px en celular). */
+  @Input() alto?: number;
   @Input() vacio = 'Sin datos para este período.';
 
   @ViewChild('canvas') canvas?: ElementRef<HTMLCanvasElement>;
