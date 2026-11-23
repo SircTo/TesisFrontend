@@ -4,7 +4,9 @@
 .ui-alert { margin: 0 0 12px; }
 .muted { margin: 0; color: var(--color-muted); font-size: 0.9rem; }
 
-.panel { display: grid; gap: 16px; transition: opacity 0.15s; }
+// Columna de ancho fijo al contenedor: sin esto, al achicar la ventana el canvas de un gráfico
+// (con el ancho anterior) estira su tarjeta y Chart.js nunca ve que su contenedor se angostó.
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; transition: opacity 0.15s; }
 .panel.actualizando { opacity: 0.6; }
 .indicadores { margin-bottom: 0; }
 
