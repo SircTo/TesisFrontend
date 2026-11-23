@@ -435,6 +435,8 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
       .sin-costos a { color: var(--color-navy); font-weight: 600; }
       @media (max-width: 760px) {
         .cmv { grid-column: 1 / -1; }
+        // En pantallas táctiles el title no se alcanza: los nombres del Top 3 se muestran completos.
+        .nombres { white-space: normal; overflow: visible; text-overflow: clip; }
       }
 
       // Conmutador Gráfico / Tabla.
