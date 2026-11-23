@@ -29,24 +29,24 @@ interface Acceso {
     </div>
 
     <!-- Indicadores -->
-    <div class="tiles">
-      <div class="tile">
-        <span class="t-label">Mesas ocupadas</span>
-        <strong class="t-val mono">{{ mesasOcupadas() }}<span class="t-tot">/{{ mesasTotal() }}</span></strong>
+    <div class="ui-tiles">
+      <div class="ui-tile">
+        <span class="ui-tile__label">Mesas ocupadas</span>
+        <strong class="ui-tile__val">{{ mesasOcupadas() }}<span class="ui-tile__tot">/{{ mesasTotal() }}</span></strong>
       </div>
-      <div class="tile">
-        <span class="t-label">Por cobrar</span>
-        <strong class="t-val mono">{{ mesasPagando() }}</strong>
+      <div class="ui-tile">
+        <span class="ui-tile__label">Por cobrar</span>
+        <strong class="ui-tile__val">{{ mesasPagando() }}</strong>
       </div>
-      <div class="tile" *ngIf="auth.tieneRol('administrador')">
-        <span class="t-label">Ventas de hoy</span>
-        <strong class="t-val mono">{{ ventasHoyMonto() | clp }}</strong>
-        <span class="t-sub">{{ ventasHoyN() }} venta(s)</span>
+      <div class="ui-tile" *ngIf="auth.tieneRol('administrador')">
+        <span class="ui-tile__label">Ventas de hoy</span>
+        <strong class="ui-tile__val">{{ ventasHoyMonto() | clp }}</strong>
+        <span class="ui-tile__sub">{{ ventasHoyN() }} venta(s)</span>
       </div>
-      <div class="tile" *ngIf="auth.tieneRol('administrador', 'jefe_cocina')">
-        <span class="t-label">Alertas de stock</span>
-        <strong class="t-val mono" [class.alerta]="alertas() > 0">{{ alertas() }}</strong>
-        <span class="t-sub">pendientes</span>
+      <div class="ui-tile" *ngIf="auth.tieneRol('administrador', 'jefe_cocina')">
+        <span class="ui-tile__label">Alertas de stock</span>
+        <strong class="ui-tile__val" [class.ui-tile__val--alerta]="alertas() > 0">{{ alertas() }}</strong>
+        <span class="ui-tile__sub">pendientes</span>
       </div>
     </div>
 
@@ -65,20 +65,7 @@ interface Acceso {
       h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
       .sub { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; text-transform: capitalize; }
 
-      // 140px: en un teléfono de 360px caben dos indicadores por fila.
-      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
-      .tile {
-        min-width: 0;
-        background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px 16px;
-      }
-      @media (max-width: 480px) { .tile { padding: 12px; } }
-      .t-label { display: block; font-size: 0.78rem; color: var(--color-muted); font-weight: 600; }
-      // Montos grandes ($1.234.567) se achican con la pantalla y, si igual no caben, parten línea.
-      .t-val { display: block; margin-top: 6px; font-size: clamp(1.15rem, 5vw, 1.6rem); line-height: 1.1; overflow-wrap: anywhere; }
-      .t-val .t-tot { font-size: 1rem; color: var(--color-muted); font-weight: 600; }
-      .t-val.alerta { color: var(--color-danger-strong); }
-      .t-sub { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--color-muted); }
-      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      .ui-tiles { margin-bottom: 24px; }
 
       h3 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; }
       .accesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 12px; }

@@ -3,13 +3,19 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideIcons } from '@ng-icons/core';
 import {
+  matArrowDownwardOutline,
+  matArrowUpwardOutline,
   matChevronLeftOutline,
   matChevronRightOutline,
   matCloseOutline,
   matExpandLessOutline,
   matExpandMoreOutline,
   matErrorOutlineOutline,
+  matFileDownloadOutline,
+  matInfoOutline,
+  matInsertChartOutlinedOutline,
   matScheduleOutline,
+  matTableRowsOutline,
   matVisibilityOffOutline,
   matVisibilityOutline,
   matWarningAmberOutline,
@@ -26,13 +32,19 @@ export const appConfig: ApplicationConfig = {
     // Iconos de Material disponibles en toda la app (<ng-icon name="...">). Solo los
     // registrados aquí entran al bundle.
     provideIcons({
+      matArrowDownwardOutline,
+      matArrowUpwardOutline,
       matChevronLeftOutline,
       matChevronRightOutline,
       matCloseOutline,
       matExpandLessOutline,
       matExpandMoreOutline,
       matErrorOutlineOutline,
+      matFileDownloadOutline,
+      matInfoOutline,
+      matInsertChartOutlinedOutline,
       matScheduleOutline,
+      matTableRowsOutline,
       matVisibilityOffOutline,
       matVisibilityOutline,
       matWarningAmberOutline,

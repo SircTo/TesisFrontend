@@ -328,3 +328,71 @@ select.ui-control::-ms-expand {
   padding: 9px 12px;
   font-size: 0.875rem;
 }
+
+// ---------- Cuadros de indicadores ----------
+// 140px: en un teléfono de 360px caben dos por fila.
+.ui-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.ui-tile {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+@media (max-width: 480px) {
+  .ui-tile {
+    padding: 12px;
+  }
+}
+.ui-tile__label {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+// Montos grandes ($1.234.567) se achican con la pantalla y, si igual no caben, parten línea.
+.ui-tile__val {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.15rem, 5vw, 1.6rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ui-tile__tot {
+  font-size: 1rem;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+.ui-tile__val--alerta {
+  color: var(--color-danger-strong);
+}
+.ui-tile__sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+// Variación contra el período anterior (el ícono de flecha va dentro).
+.ui-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.ui-delta--up {
+  color: var(--color-success);
+}
+.ui-delta--down {
+  color: var(--color-danger-strong);
+}
