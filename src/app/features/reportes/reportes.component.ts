@@ -371,8 +371,9 @@ export class ReportesComponent {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    // Se revoca después del clic, cuando el navegador ya tomó el archivo.
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    // Se revoca unos segundos después del clic: Safari y Firefox en celular toman
+    // el archivo de forma asíncrona y fallan si la URL se revoca de inmediato.
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   // Con responseType 'blob' el cuerpo del error también llega como Blob: se lee el { message } del JSON.
