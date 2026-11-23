@@ -34,6 +34,8 @@ export function escalaNavy(n: number): string[] {
 
 const FORMATO_COMPACTO = new Intl.NumberFormat('es-CL', { notation: 'compact', maximumFractionDigits: 1 });
 
+/** 1500000 → '$1,5 M'; los negativos con el signo menos tipográfico antes del $ ('−$1,5 M'). */
 export function montoCompacto(v: number): string {
-  return '$' + FORMATO_COMPACTO.format(v);
+  const texto = '$' + FORMATO_COMPACTO.format(Math.abs(v));
+  return v < 0 ? '−' + texto : texto;
 }

@@ -19,4 +19,11 @@ describe('paleta', () => {
   it('montoCompacto(1500000) usa coma decimal', () => {
     expect(montoCompacto(1500000)).toContain('1,5');
   });
+
+  it('montoCompacto de un negativo pone el signo menos tipográfico antes del $', () => {
+    const t = montoCompacto(-1500000);
+    expect(t.startsWith('−$')).toBeTrue();
+    expect(t).toContain('1,5');
+    expect(t).not.toContain('-');
+  });
 });
