@@ -23,6 +23,8 @@ export interface NuevoProducto {
   disponibilidad?: boolean;
   area: AreaProducto;
   fecha_caducidad?: string | null;
+  /** Costo en CLP (opcional); null = sin costo. */
+  costo?: number | null;
 }
 
 export interface AjusteStock {
@@ -39,6 +41,8 @@ export type CambiosProducto = Partial<{
   area: AreaProducto;
   estado: EstadoProducto;
   fecha_caducidad: string | null;
+  /** null explícito = borrar el costo. */
+  costo: number | null;
 }>;
 
 export interface NuevaMateriaPrima {
@@ -47,6 +51,8 @@ export interface NuevaMateriaPrima {
   stock?: number;
   stock_minimo?: number;
   fecha_caducidad?: string | null;
+  /** Costo por unidad de medida (opcional); null = sin costo. */
+  costo_unitario?: number | null;
 }
 
 export interface AjusteStockMateriaPrima {
@@ -60,6 +66,8 @@ export type CambiosMateriaPrima = Partial<{
   stock_minimo: number;
   estado: 'activo' | 'inactivo';
   fecha_caducidad: string | null;
+  /** null explícito = borrar el costo. */
+  costo_unitario: number | null;
 }>;
 
 @Injectable({ providedIn: 'root' })

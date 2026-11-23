@@ -63,6 +63,11 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
             <input class="ui-control" type="number" step="0.001" min="0" appStockInput formControlName="stockMinimo" />
           </label>
           <label class="ui-field">
+            Costo unitario (opcional)
+            <input class="ui-control" type="number" step="0.01" min="0" inputmode="decimal" formControlName="costoUnitario" />
+            <small class="muted ayuda-campo">Por unidad de medida. Se usa para el costo de mercadería vendida.</small>
+          </label>
+          <label class="ui-field">
             Fecha de caducidad
             <input class="ui-control" type="date" formControlName="fechaCaducidad" />
           </label>
@@ -133,6 +138,11 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
           <label class="ui-field">
             Stock mínimo
             <input class="ui-control" type="number" step="0.001" min="0" appStockInput formControlName="stockMinimo" />
+          </label>
+          <label class="ui-field">
+            Costo unitario (opcional)
+            <input class="ui-control" type="number" step="0.01" min="0" inputmode="decimal" formControlName="costoUnitario" />
+            <small class="muted ayuda-campo">Por unidad de medida. Se usa para el costo de mercadería vendida.</small>
           </label>
           <label class="ui-field">
             Estado
@@ -241,6 +251,7 @@ import { HistorialStockMateriaPrimaComponent } from './historial-stock-materia-p
       .config .ui-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
       .config .hint { display: block; margin-top: 6px; }
       .muted { color: var(--color-muted); font-size: 0.9rem; }
+      .ayuda-campo { font-weight: 400; font-size: 0.78rem; line-height: 1.35; }
       .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
       .bajo { color: var(--color-danger-strong); font-weight: 700; }
       .badge-vencido { background: var(--color-danger-strong); color: #fff; }
@@ -288,6 +299,7 @@ export class MateriasPrimasComponent implements OnInit {
     unidadMedida: ['', [Validators.required]],
     stock: [0 as number | null, [Validators.min(0)]],
     stockMinimo: [0 as number | null, [Validators.min(0)]],
+    costoUnitario: [null as number | null, [Validators.min(0)]],
     fechaCaducidad: [null as string | null],
   });
 
@@ -304,6 +316,7 @@ export class MateriasPrimasComponent implements OnInit {
     nombre: ['', [Validators.required]],
     unidadMedida: ['', [Validators.required]],
     stockMinimo: [0 as number | null, [Validators.min(0)]],
+    costoUnitario: [null as number | null, [Validators.min(0)]],
     estado: this.fb.nonNullable.control<EstadoMateriaPrima>('activo', [Validators.required]),
     fechaCaducidad: [null as string | null],
   });
@@ -431,11 +444,12 @@ export class MateriasPrimasComponent implements OnInit {
         stock: v.stock ?? 0,
         stock_minimo: v.stockMinimo ?? 0,
         fecha_caducidad: v.fechaCaducidad || null,
+        costo_unitario: v.costoUnitario ?? null,
       })
       .subscribe({
         next: () => {
           this.creando.set(false);
-          this.formCrear.reset({ stock: 0, stockMinimo: 0, fechaCaducidad: null });
+          this.formCrear.reset({ stock: 0, stockMinimo: 0, fechaCaducidad: null, costoUnitario: null });
           this.cargarMateriasPrimas();
           this.cargarTabla();
           if (this.puedeVerAvisos()) {
@@ -457,6 +471,7 @@ export class MateriasPrimasComponent implements OnInit {
       nombre: m.nombre,
       unidadMedida: m.unidad_medida,
       stockMinimo: m.stock_minimo,
+      costoUnitario: m.costo_unitario ?? null,
       estado: m.estado,
       fechaCaducidad: m.fecha_caducidad,
     });
@@ -492,6 +507,8 @@ export class MateriasPrimasComponent implements OnInit {
         stock_minimo: v.stockMinimo ?? 0,
         estado: v.estado,
         fecha_caducidad: v.fechaCaducidad || null,
+        // Siempre se envía: vacío (null) borra el costo guardado.
+        costo_unitario: v.costoUnitario ?? null,
       })
       .subscribe({
         next: () => {

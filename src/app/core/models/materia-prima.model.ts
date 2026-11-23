@@ -8,6 +8,8 @@ export interface MateriaPrima {
   stock_minimo: number;
   estado: EstadoMateriaPrima;
   fecha_caducidad: string | null;
+  /** Costo por unidad de medida (opcional). */
+  costo_unitario?: number | null;
 }
 
 export interface MateriaPrimaPorVencer extends MateriaPrima {

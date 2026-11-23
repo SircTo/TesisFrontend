@@ -52,6 +52,11 @@ import { HistorialStockComponent } from './historial-stock.component';
             <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="precio" />
           </label>
           <label class="ui-field">
+            Costo (opcional)
+            <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="costo" />
+            <small class="ayuda-campo">Para productos sin receta, como bebidas en lata.</small>
+          </label>
+          <label class="ui-field">
             Stock inicial
             <input class="ui-control" type="number" min="0" appStockInput formControlName="stock" />
           </label>
@@ -158,6 +163,11 @@ import { HistorialStockComponent } from './historial-stock.component';
           <label class="ui-field">
             Precio
             <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="precio" />
+          </label>
+          <label class="ui-field">
+            Costo (opcional)
+            <input class="ui-control" type="text" inputmode="numeric" appClpInput formControlName="costo" />
+            <small class="ayuda-campo">Para productos sin receta, como bebidas en lata.</small>
           </label>
           <label class="ui-field">
             Stock mínimo
@@ -319,6 +329,7 @@ import { HistorialStockComponent } from './historial-stock.component';
       // Alinea el checkbox al fondo de su celda y lo centra con la altura del control (46px).
       .ui-check { align-self: end; min-height: 46px; }
       .hint { font-weight: 400; font-size: 0.72rem; color: var(--color-muted); }
+      .ayuda-campo { font-weight: 400; font-size: 0.78rem; line-height: 1.35; color: var(--color-muted); }
 
       .inline-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
       .inline-form .ui-control { flex: 1 1 200px; }
@@ -413,6 +424,7 @@ export class InventarioComponent implements OnInit {
     nombre: ['', [Validators.required]],
     categoriaId: [null as number | null],
     precio: [null as number | null, [Validators.required, Validators.min(0)]],
+    costo: [null as number | null, [Validators.min(0)]],
     stock: [0 as number | null, [Validators.min(0)]],
     stockMinimo: [0 as number | null, [Validators.min(0)]],
     area: this.fb.nonNullable.control<AreaProducto>('cocina', [Validators.required]),
@@ -435,6 +447,7 @@ export class InventarioComponent implements OnInit {
     nombre: ['', [Validators.required]],
     categoriaId: [null as number | null],
     precio: [0 as number | null, [Validators.required, Validators.min(0)]],
+    costo: [null as number | null, [Validators.min(0)]],
     stockMinimo: [0 as number | null, [Validators.min(0)]],
     area: this.fb.nonNullable.control<AreaProducto>('cocina', [Validators.required]),
     disponibilidad: [true],
@@ -601,11 +614,12 @@ export class InventarioComponent implements OnInit {
         disponibilidad: v.disponibilidad,
         area: v.area,
         fecha_caducidad: v.fechaCaducidad || null,
+        costo: v.costo ?? null,
       })
       .subscribe({
         next: () => {
           this.creandoProducto.set(false);
-          this.formProducto.reset({ area: 'cocina', disponibilidad: true, stock: 0, stockMinimo: 0, fechaCaducidad: null });
+          this.formProducto.reset({ area: 'cocina', disponibilidad: true, stock: 0, stockMinimo: 0, fechaCaducidad: null, costo: null });
           this.cargarProductos();
           this.cargarProductosTabla();
           if (this.puedeVerAvisos()) {
@@ -627,6 +641,7 @@ export class InventarioComponent implements OnInit {
       nombre: p.nombre,
       categoriaId: p.categoria_id,
       precio: p.precio,
+      costo: p.costo ?? null,
       stockMinimo: p.stock_minimo,
       area: p.area,
       disponibilidad: p.disponibilidad,
@@ -686,6 +701,8 @@ export class InventarioComponent implements OnInit {
         disponibilidad: v.disponibilidad,
         estado: v.estado,
         fecha_caducidad: v.fechaCaducidad || null,
+        // Siempre se envía: vacío (null) borra el costo guardado.
+        costo: v.costo ?? null,
       })
       .subscribe({
         next: () => {

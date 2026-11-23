@@ -12,6 +12,8 @@ export interface Producto {
   area: AreaProducto;
   estado: EstadoProducto;
   fecha_caducidad: string | null;
+  /** Costo en CLP para productos sin receta (opcional). */
+  costo?: number | null;
 }
 
 export interface ProductoPorVencer extends Producto {
