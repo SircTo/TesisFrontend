@@ -215,7 +215,7 @@ function evolucion(d: PanelVentas): ChartConfiguration {
           grid: { display: false },
           border: { display: false },
           ticks: { maxTicksLimit: 5, precision: 0 },
-          title: { display: true, text: 'Ventas' },
+          title: { display: true, text: 'N° de ventas' },
         },
       },
     },
