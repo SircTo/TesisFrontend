@@ -122,10 +122,10 @@ export class InicioComponent implements OnInit {
 
     if (this.auth.tieneRol('administrador')) {
       const hoy = this.claveHoy();
-      this.reportes.ingresos({ desde: hoy, hasta: hoy }).subscribe({
+      this.reportes.panelVentas({ desde: hoy, hasta: hoy }).subscribe({
         next: (r) => {
-          this.ventasHoyMonto.set(r.resumen.ingresos_totales);
-          this.ventasHoyN.set(r.resumen.cantidad_ventas);
+          this.ventasHoyMonto.set(r.indicadores.ventas_netas.actual);
+          this.ventasHoyN.set(r.indicadores.cantidad_ventas.actual);
         },
         error: () => {},
       });

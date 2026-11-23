@@ -20,30 +20,6 @@ export interface ReporteVenta {
   tipos_pago: string | null;
 }
 
-export interface ResumenIngresos {
-  cantidad_ventas: number;
-  ingresos_totales: number;
-  propinas_totales: number;
-}
-
-export interface IngresoPorTipoPago {
-  tipo_pago: string;
-  monto: number;
-}
-
-export interface IngresoPorUsuario {
-  usuario_id: number;
-  usuario: string;
-  cantidad_ventas: number;
-  propinas: number;
-}
-
-export interface IngresosReporte {
-  resumen: ResumenIngresos;
-  por_tipo_pago: IngresoPorTipoPago[];
-  por_usuario: IngresoPorUsuario[];
-}
-
 export interface StockItem {
   id: number;
   nombre: string;
@@ -177,10 +153,6 @@ export class ReportesService {
 
   ventas(filtros: Filtros): Observable<Pagina<ReporteVenta>> {
     return this.http.get<Pagina<ReporteVenta>>(`${this.base}/ventas`, { params: this.params(filtros) });
-  }
-
-  ingresos(filtros: Filtros): Observable<IngresosReporte> {
-    return this.http.get<IngresosReporte>(`${this.base}/ingresos`, { params: this.params(filtros) });
   }
 
   stock(filtros: Filtros): Observable<Pagina<StockItem>> {
