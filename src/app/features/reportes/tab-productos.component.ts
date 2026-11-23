@@ -234,7 +234,7 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
               <h3>Productos por cantidad vendida</h3>
               <p class="sub">{{ subtitulo() }} · {{ categoriaNombre ?? 'todas las categorías' }}</p>
             </div>
-            <div class="acciones">
+            <div class="acciones" [class.con-control]="productos.total > 0">
               <span class="ayuda" role="img" [title]="ayudaMontos" [attr.aria-label]="ayudaMontos">
                 <ng-icon name="matInfoOutline" size="18"></ng-icon>
               </span>
@@ -300,7 +300,7 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
               <h3>Ventas por categoría</h3>
               <p class="sub">{{ subtitulo() }} · % de las ventas{{ categoriaId !== null ? ' · no depende del filtro de categoría' : '' }}</p>
             </div>
-            <div class="acciones">
+            <div class="acciones" [class.con-control]="d.por_categoria.length > 5">
               <span class="ayuda" role="img" [title]="ayudaMontos" [attr.aria-label]="ayudaMontos">
                 <ng-icon name="matInfoOutline" size="18"></ng-icon>
               </span>
@@ -332,7 +332,7 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
             <h3>Evolución de ventas por producto</h3>
             <p class="sub">{{ subtitulo() }} · {{ granularidad() }} · unidades vendidas</p>
           </div>
-          <div class="acciones">
+          <div class="acciones con-control">
             <span class="ayuda" role="img" [title]="ayudaMontos" [attr.aria-label]="ayudaMontos">
               <ng-icon name="matInfoOutline" size="18"></ng-icon>
             </span>
@@ -416,8 +416,6 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
   styleUrls: ['./panel.scss'],
   styles: [
     `
-      .acciones { display: flex; align-items: center; gap: 10px; flex: none; }
-
       // La tabla de productos necesita algo más de ancho que el gráfico de categorías.
       @media (min-width: 761px) {
         .productos-categorias { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; }
@@ -427,7 +425,6 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
       .tabla-productos th { white-space: nowrap; }
       .prod .nombre, .prod .cat { display: block; }
       .cat { margin-top: 2px; font-size: 0.78rem; color: var(--color-muted); }
-      .acciones .ayuda { padding-top: 0; }
 
       // Cuadros de indicadores propios (Top 3 y CMV), con la misma forma que app-indicador.
       .etiqueta { display: flex; align-items: center; gap: 4px; }
@@ -505,9 +502,6 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
       .muestra { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 2px; vertical-align: -1px; }
 
       @media (max-width: 480px) {
-        // En celular el título va arriba y los controles debajo, a lo ancho.
-        .card-head { flex-wrap: wrap; }
-        .acciones { flex: 1 1 100%; justify-content: space-between; }
         .buscar { flex: 1 1 100%; }
       }
     `,

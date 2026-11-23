@@ -25,6 +25,18 @@ h3 { font-size: 1rem; font-weight: 700; margin: 0; }
 .ayuda { display: inline-flex; flex: none; color: var(--color-muted-2); cursor: help; padding-top: 2px; }
 .top { flex: 0 0 130px; }
 
+// Acciones de la cabecera: el ícono de ayuda y, si la tarjeta lo tiene, un control
+// (Top N, Gráfico/Tabla), marcado con .con-control.
+.acciones { display: flex; align-items: center; gap: 10px; flex: none; }
+.acciones .ayuda { padding-top: 0; }
+@media (max-width: 480px) {
+  // El título se angosta para que el ícono de ayuda quede a su lado. Solo cuando hay
+  // un control, las acciones bajan a su propia línea, a lo ancho.
+  .card-head { flex-wrap: wrap; }
+  .card-head > div:first-child { flex: 1 1 0; }
+  .acciones.con-control { flex: 1 1 100%; justify-content: space-between; }
+}
+
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .num { text-align: right; }
 // La etiqueta de la tarjeta (::before, solo en celular) va en la fuente de la UI, no en la de cifras.

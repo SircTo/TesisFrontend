@@ -256,7 +256,7 @@ function barrasHorizontales(labels: string[], montos: number[], detalle: (i: num
               <h3>Consumo de insumos</h3>
               <p class="sub">{{ subtitulo() }} · por recetas de lo vendido</p>
             </div>
-            <div class="acciones">
+            <div class="acciones" [class.con-control]="insumos.total > 5">
               <span class="ayuda" role="img" [title]="ayudaInsumos" [attr.aria-label]="ayudaInsumos">
                 <ng-icon name="matInfoOutline" size="18"></ng-icon>
               </span>
@@ -305,7 +305,7 @@ function barrasHorizontales(labels: string[], montos: number[], detalle: (i: num
               <h3>Diferencias de arqueo</h3>
               <p class="sub">{{ subtitulo() }} · contado − esperado, por cierre de caja</p>
             </div>
-            <div class="acciones">
+            <div class="acciones" [class.con-control]="arqueos.total > 10">
               <span class="ayuda" role="img" [title]="ayudaArqueos" [attr.aria-label]="ayudaArqueos">
                 <ng-icon name="matInfoOutline" size="18"></ng-icon>
               </span>
@@ -366,8 +366,6 @@ function barrasHorizontales(labels: string[], montos: number[], detalle: (i: num
   styleUrls: ['./panel.scss'],
   styles: [
     `
-      .acciones { display: flex; align-items: center; gap: 10px; flex: none; }
-      .acciones .ayuda { padding-top: 0; }
       .fuerte { color: var(--color-ink-2); font-weight: 600; }
 
       // Preparación: un cuadro por área, de ancho acotado (son 1 o 2).
@@ -409,11 +407,6 @@ function barrasHorizontales(labels: string[], montos: number[], detalle: (i: num
         .fila-total { background: var(--color-canvas); }
       }
       @media (max-width: 480px) {
-        // El título se angosta para que el ícono de ayuda suelto quede a su lado;
-        // los controles (.acciones) sí bajan a su propia línea.
-        .card-head { flex-wrap: wrap; }
-        .card-head > div:first-child { flex: 1 1 0; }
-        .acciones { flex: 1 1 100%; justify-content: space-between; }
         .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
     `,
