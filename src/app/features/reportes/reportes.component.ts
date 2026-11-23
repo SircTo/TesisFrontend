@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import { ReportesService } from './reportes.service';
 import { Periodo, Pestana, Preset, hoyChile, nombreArchivo, resolverPreset } from './reportes.util';
 import { TabDetalleComponent } from './tab-detalle.component';
+import { TabVentasComponent } from './tab-ventas.component';
 import { DatePickerComponent } from '../../shared/components/date-picker.component';
 
 const CLAVE_PESTANA = 'reportes.pestana';
@@ -28,7 +29,7 @@ function pestanaGuardada(): Pestana {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule, NgIcon, DatePickerComponent, TabDetalleComponent],
+  imports: [CommonModule, NgIcon, DatePickerComponent, TabDetalleComponent, TabVentasComponent],
   template: `
     <div class="head">
       <h2>Reportes</h2>
@@ -92,9 +93,7 @@ function pestanaGuardada(): Pestana {
 
     <div class="panel" role="tabpanel" [id]="'panel-' + pestana()" [attr.aria-labelledby]="'tab-' + pestana()">
       <ng-container [ngSwitch]="pestana()">
-        <section class="ui-card" *ngSwitchCase="'ventas'">
-          <p class="muted">Indicadores y gráficos de ventas del período.</p>
-        </section>
+        <app-tab-ventas *ngSwitchCase="'ventas'" [periodo]="periodo()"></app-tab-ventas>
         <section class="ui-card" *ngSwitchCase="'productos'">
           <p class="muted">Indicadores y gráficos de productos del período.</p>
         </section>

@@ -108,7 +108,7 @@ export interface PanelVentas {
   medios_pago: ({ tipo_pago: string } & MontoCantidad)[];
   por_zona: ({ zona: string } & MontoCantidad)[];
   garzones: { usuario_id: number; usuario: string; cantidad_productos: number; monto: number }[];
-  anulaciones: { usuario_id: number; usuario: string; comandas: number; cantidad_productos: number; monto: number }[];
+  anulaciones: { usuario_id: number | null; usuario: string; comandas: number; cantidad_productos: number; monto: number }[];
 }
 
 export interface PanelProductos {
