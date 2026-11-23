@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { calcularPosicionPanel } from './posicion-panel.util';
+import { filtrarOpciones } from './select.util';
 
 // Alto máximo del panel (igual al max-height del CSS).
 const ALTO_MAX_PANEL = 260;
@@ -29,6 +30,7 @@ export interface SelectOption {
  * Uso:
  *   <app-select [options]="opciones" formControlName="rol"></app-select>
  *   <app-select [options]="opciones" [value]="mesa()" (valueChange)="elegir($event)"></app-select>
+ *   <app-select [options]="productos" [buscable]="true" ...></app-select>   (campo para filtrar la lista)
  */
 @Component({
   selector: 'app-select',
@@ -51,10 +53,23 @@ export interface SelectOption {
     </button>
 
     <div class="sel-panel" *ngIf="abierto()" role="listbox" [class.hacia-arriba]="haciaArriba()">
+      <input
+        #buscador
+        *ngIf="buscable"
+        type="search"
+        class="sel-buscar ui-control"
+        [placeholder]="textoBuscar"
+        [attr.aria-label]="textoBuscar"
+        autocomplete="off"
+        [value]="filtro()"
+        (input)="filtro.set(buscador.value)"
+        (keydown.enter)="elegirPrimera($event)"
+      />
+      <p class="sel-vacio" *ngIf="buscable && visibles().length === 0">Sin resultados</p>
       <button
         type="button"
         class="sel-opt"
-        *ngFor="let o of options"
+        *ngFor="let o of visibles()"
         role="option"
         [class.sel]="esIgual(o.value, valor())"
         [attr.aria-selected]="esIgual(o.value, valor())"
@@ -94,6 +109,12 @@ export interface SelectOption {
       @media (pointer: coarse) { .sel-opt { min-height: 44px; } }
       @media (hover: hover) { .sel-opt:hover { background: var(--color-canvas); } }
       .sel-opt.sel { background: var(--color-navy); color: #fff; font-weight: 600; }
+      // Buscador: queda arriba mientras la lista se desplaza.
+      .sel-buscar {
+        position: sticky; top: 0; z-index: 1; flex: none; width: 100%;
+        min-height: 40px; margin-bottom: 4px; padding: 0 10px; border-radius: 8px;
+      }
+      .sel-vacio { margin: 0; padding: 8px 12px; color: var(--color-muted); font-size: 0.9rem; }
     `,
   ],
 })
@@ -102,6 +123,9 @@ export class SelectComponent implements ControlValueAccessor {
 
   @Input() options: SelectOption[] = [];
   @Input() placeholder = 'Seleccionar…';
+  /** Muestra un campo para filtrar la lista (útil con muchas opciones). */
+  @Input() buscable = false;
+  @Input() textoBuscar = 'Buscar…';
   @Input() set value(v: string | number | null) {
     this.valor.set(v ?? null);
   }
@@ -111,6 +135,7 @@ export class SelectComponent implements ControlValueAccessor {
   readonly abierto = signal(false);
   readonly haciaArriba = signal(false);
   readonly deshabilitado = signal(false);
+  readonly filtro = signal('');
 
   private onChange: (v: string | number | null) => void = () => {};
   private onTouched: () => void = () => {};
@@ -128,13 +153,27 @@ export class SelectComponent implements ControlValueAccessor {
     return a === b || (a === null && b === undefined) || (a === undefined && b === null);
   }
 
+  visibles(): SelectOption[] {
+    return this.buscable ? filtrarOpciones(this.options, this.filtro()) : this.options;
+  }
+
   toggle(): void {
     if (this.deshabilitado()) return;
     if (!this.abierto()) {
-      const alto = Math.min(ALTO_MAX_PANEL, this.options.length * 46 + 14);
+      const alto = Math.min(ALTO_MAX_PANEL, this.options.length * 46 + 14 + (this.buscable ? 44 : 0));
       this.haciaArriba.set(calcularPosicionPanel(this.host.nativeElement, 0, alto).arriba);
+      this.filtro.set('');
+      // El buscador aparece al abrir: se enfoca cuando ya está en el DOM.
+      if (this.buscable) setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('.sel-buscar')?.focus());
     }
     this.abierto.update((v) => !v);
+  }
+
+  // Enter en el buscador elige la primera coincidencia (sin enviar el formulario que lo contenga).
+  elegirPrimera(e: Event): void {
+    e.preventDefault();
+    const primera = this.visibles()[0];
+    if (primera) this.elegir(primera);
   }
 
   elegir(o: SelectOption): void {
