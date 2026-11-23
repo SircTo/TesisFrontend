@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgIcon } from '@ng-icons/core';
@@ -7,8 +7,11 @@ import { Subscription } from 'rxjs';
 import { ReportesService } from './reportes.service';
 import { Periodo, Pestana, Preset, hoyChile, nombreArchivo, resolverPreset } from './reportes.util';
 import { TabDetalleComponent } from './tab-detalle.component';
+import { TabProductosComponent } from './tab-productos.component';
 import { TabVentasComponent } from './tab-ventas.component';
+import { InventarioService } from '../inventario/inventario.service';
 import { DatePickerComponent } from '../../shared/components/date-picker.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 const CLAVE_PESTANA = 'reportes.pestana';
 const PESTANAS: Pestana[] = ['ventas', 'productos', 'operacion', 'detalle'];
@@ -29,7 +32,7 @@ function pestanaGuardada(): Pestana {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule, NgIcon, DatePickerComponent, TabDetalleComponent, TabVentasComponent],
+  imports: [CommonModule, NgIcon, DatePickerComponent, SelectComponent, TabDetalleComponent, TabProductosComponent, TabVentasComponent],
   template: `
     <div class="head">
       <h2>Reportes</h2>
@@ -51,6 +54,12 @@ function pestanaGuardada(): Pestana {
             {{ p.label }}
           </button>
         </div>
+
+        <!-- Filtro propio de la pestaña Productos. -->
+        <label class="categoria" *ngIf="pestana() === 'productos'">
+          <span class="categoria-label">Categoría</span>
+          <app-select [options]="categorias()" [value]="categoriaId()" (valueChange)="categoriaId.set($any($event))"></app-select>
+        </label>
 
         <button type="button" class="ui-btn ui-btn--secondary exportar" [disabled]="exportando()" (click)="exportar()">
           <ng-icon name="matFileDownloadOutline" size="20" aria-hidden="true"></ng-icon>
@@ -94,9 +103,12 @@ function pestanaGuardada(): Pestana {
     <div class="panel" role="tabpanel" [id]="'panel-' + pestana()" [attr.aria-labelledby]="'tab-' + pestana()">
       <ng-container [ngSwitch]="pestana()">
         <app-tab-ventas *ngSwitchCase="'ventas'" [periodo]="periodo()"></app-tab-ventas>
-        <section class="ui-card" *ngSwitchCase="'productos'">
-          <p class="muted">Indicadores y gráficos de productos del período.</p>
-        </section>
+        <app-tab-productos
+          *ngSwitchCase="'productos'"
+          [periodo]="periodo()"
+          [categoriaId]="categoriaId()"
+          [categoriaNombre]="categoriaNombre()"
+        ></app-tab-productos>
         <section class="ui-card" *ngSwitchCase="'operacion'">
           <p class="muted">Indicadores y gráficos de operación del período.</p>
         </section>
@@ -132,6 +144,11 @@ function pestanaGuardada(): Pestana {
       .presets { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
       .presets .ui-pill { min-height: 36px; padding: 0 14px; }
       .exportar { flex: none; gap: 8px; }
+      .categoria { flex: 0 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+      .categoria-label { flex: none; font-size: 0.85rem; font-weight: 600; color: var(--color-muted); }
+      .categoria app-select { flex: 1 1 auto; min-width: 0; }
+      // Más bajo que un campo de formulario, a la altura de los presets.
+      .categoria ::ng-deep .sel-trigger { min-height: 36px; font-size: 0.9rem; }
       .rango {
         flex: 1 1 100%;
         display: flex;
@@ -181,6 +198,9 @@ function pestanaGuardada(): Pestana {
       @media (max-width: 760px) {
         .barra { position: static; padding-top: 4px; }
         .exportar { flex: 1 1 100%; justify-content: center; }
+        .categoria { flex: 1 1 100%; }
+        // En celular, de 16px: con menos, Safari iOS hace zoom al tocar el buscador.
+        .categoria ::ng-deep .sel-trigger { min-height: 40px; font-size: 1rem; }
         .rango .campo { flex: 1 1 140px; }
       }
       @media (max-width: 480px) {
@@ -194,6 +214,7 @@ function pestanaGuardada(): Pestana {
 })
 export class ReportesComponent {
   private readonly service = inject(ReportesService);
+  private readonly inventario = inject(InventarioService);
 
   readonly presets: { id: Preset; label: string }[] = [
     { id: 'hoy', label: 'Hoy' },
@@ -222,6 +243,16 @@ export class ReportesComponent {
   readonly pestana = signal<Pestana>(pestanaGuardada());
   readonly exportando = signal(false);
   readonly errorExport = signal<string | null>(null);
+
+  /** Filtro de categoría de la pestaña Productos (null = todas). */
+  readonly categoriaId = signal<number | null>(null);
+  private readonly listaCategorias = signal<{ id: number; nombre: string }[]>([]);
+  readonly categorias = computed<SelectOption[]>(() => [
+    { value: null, label: 'Todas' },
+    ...this.listaCategorias().map((c) => ({ value: c.id, label: c.nombre })),
+  ]);
+  readonly categoriaNombre = computed(() => this.listaCategorias().find((c) => c.id === this.categoriaId())?.nombre ?? null);
+  private categoriasPedidas = false;
 
   @ViewChild(TabDetalleComponent) private tabDetalle?: TabDetalleComponent;
   private descarga?: Subscription;
@@ -276,7 +307,12 @@ export class ReportesComponent {
   exportar(): void {
     const pestana = this.pestana();
     const { desde, hasta } = this.periodo();
-    const params = pestana === 'detalle' && this.tabDetalle ? this.tabDetalle.paramsExport() : { desde, hasta };
+    const params =
+      pestana === 'detalle' && this.tabDetalle
+        ? this.tabDetalle.paramsExport()
+        : pestana === 'productos'
+          ? { desde, hasta, categoria_id: this.categoriaId() }
+          : { desde, hasta };
     this.errorExport.set(null);
     this.exportando.set(true);
     this.descarga?.unsubscribe();
@@ -303,7 +339,20 @@ export class ReportesComponent {
 
   // En celular la fila de pestañas se desliza: la activa no debe quedar cortada en el borde.
   private mostrarPestana(p: Pestana): void {
+    if (p === 'productos') this.cargarCategorias();
     setTimeout(() => document.getElementById('tab-' + p)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
+
+  // Las categorías del filtro se piden la primera vez que se abre Productos. Si fallan, queda solo "Todas".
+  private cargarCategorias(): void {
+    if (this.categoriasPedidas) return;
+    this.categoriasPedidas = true;
+    this.inventario.listarCategorias().subscribe({
+      next: (l) => this.listaCategorias.set([...l].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))),
+      error: () => {
+        this.categoriasPedidas = false;
+      },
+    });
   }
 
   private descargar(blob: Blob, nombre: string): void {

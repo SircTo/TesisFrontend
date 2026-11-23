@@ -123,13 +123,15 @@ export interface PanelProductos {
       cobertura: number | null;
     };
   };
-  productos: { producto_id: number; nombre: string; categoria: string; cantidad: number; monto: number; porcentaje: number }[];
+  /** porcentaje: fracción del monto total (0..1); null si el total es 0. */
+  productos: { producto_id: number; nombre: string; categoria: string; cantidad: number; monto: number; porcentaje: number | null }[];
   evolucion_productos: {
     etiquetas: string[];
     /** producto_id null = "Otros". */
     series: { producto_id: number | null; nombre: string; cantidades: number[]; cantidad: number; monto: number }[];
   };
-  por_categoria: { categoria_id: number | null; categoria: string; cantidad: number; monto: number; porcentaje: number }[];
+  /** No depende del filtro de categoría. */
+  por_categoria: { categoria_id: number | null; categoria: string; cantidad: number; monto: number; porcentaje: number | null }[];
 }
 
 export interface PanelOperacion {
