@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, SimpleChanges, Signal, WritableSignal, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgIcon } from '@ng-icons/core';
 import { ChartConfiguration, TooltipItem } from 'chart.js';
@@ -7,22 +7,21 @@ import { Subscription } from 'rxjs';
 import { PanelVentas, ReportesService } from './reportes.service';
 import { Periodo, hoyChile } from './reportes.util';
 import {
-  Direccion,
   etiquetaEvolucion,
   etiquetaHora,
   nombreDia,
-  ordenarPor,
   participacion,
   recortarExtremos,
   textoPeriodo,
   textoPorcentaje,
   tickEvolucion,
-  tomarTop,
 } from './panel.util';
+import { TablaOrdenable } from './tabla-ordenable';
+import { colores, tooltipBase } from './graficos-panel';
 import { IndicadorComponent } from './indicador.component';
 import { GraficoComponent } from '../../shared/components/grafico.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
-import { colorToken, montoCompacto } from '../../shared/graficos/paleta';
+import { montoCompacto } from '../../shared/graficos/paleta';
 import { ClpPipe } from '../../shared/pipes/clp.pipe';
 
 const CLP = new ClpPipe();
@@ -42,48 +41,6 @@ interface FilaLeyenda {
   porcentaje: number | null;
 }
 
-/** Top N + orden por columna en el cliente, sobre filas que ya vienen ordenadas por monto. */
-class TablaOrdenable<T> {
-  readonly top = signal<number | null>(10);
-  readonly orden: WritableSignal<{ col: keyof T; dir: Direccion }>;
-  readonly filas: Signal<T[]>;
-
-  constructor(
-    private readonly origen: Signal<T[]>,
-    inicial: { col: keyof T; dir: Direccion },
-    private readonly textos: (keyof T)[]
-  ) {
-    this.orden = signal(inicial);
-    // El Top se toma sobre el ranking por monto; el orden elegido se aplica dentro de ese Top.
-    this.filas = computed(() => {
-      const { col, dir } = this.orden();
-      return ordenarPor(tomarTop(this.origen(), this.top()), col, dir);
-    });
-  }
-
-  get total(): number {
-    return this.origen().length;
-  }
-
-  ordenar(col: keyof T): void {
-    const o = this.orden();
-    // Los textos parten de A a Z; los números, de mayor a menor.
-    const dir: Direccion = o.col === col ? (o.dir === 'asc' ? 'desc' : 'asc') : this.textos.includes(col) ? 'asc' : 'desc';
-    this.orden.set({ col, dir });
-  }
-
-  aria(col: keyof T): 'ascending' | 'descending' | 'none' {
-    const o = this.orden();
-    return o.col !== col ? 'none' : o.dir === 'asc' ? 'ascending' : 'descending';
-  }
-
-  icono(col: keyof T): string {
-    const o = this.orden();
-    if (o.col !== col) return 'matUnfoldMoreOutline';
-    return o.dir === 'asc' ? 'matExpandLessOutline' : 'matExpandMoreOutline';
-  }
-}
-
 function capitalizar(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
@@ -94,27 +51,6 @@ function leyenda(filas: { nombre: string; monto: number }[]): FilaLeyenda[] {
 }
 
 // ---------- Configuración de gráficos (paleta de la app) ----------
-
-function colores() {
-  return {
-    navy: colorToken('--color-navy') || '#1d3557',
-    rojo: colorToken('--color-danger') || '#e10717',
-    grilla: colorToken('--color-border') || '#e2e8f0',
-    tinta: colorToken('--color-ink') || '#0f172a',
-  };
-}
-
-// Tooltip sobrio: fondo tinta, montos completos en CLP.
-function tooltipBase(tinta: string) {
-  return {
-    backgroundColor: tinta,
-    padding: 10,
-    cornerRadius: 8,
-    boxPadding: 4,
-    titleFont: { weight: 600 as const },
-    bodyFont: { family: colorToken('--font-mono') || undefined },
-  };
-}
 
 const lineaVentas = (n: number) => `${ENTERO.format(n)} ${n === 1 ? 'venta' : 'ventas'}`;
 
@@ -489,77 +425,12 @@ function evolucion(d: PanelVentas): ChartConfiguration {
       </table>
     </ng-template>
   `,
+  styleUrls: ['./panel.scss'],
   styles: [
     `
-      :host { display: block; }
-      .ui-alert { margin: 0 0 12px; }
-      .muted { margin: 0; color: var(--color-muted); font-size: 0.9rem; }
-
-      .panel { display: grid; gap: 16px; transition: opacity 0.15s; }
-      .panel.actualizando { opacity: 0.6; }
-      .indicadores { margin-bottom: 0; }
-
-      // Escritorio: día de la semana angosto y hora ancha (1fr 2fr); medios de pago y zonas a la par.
-      .fila { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-      .fila.par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .fila > * { min-width: 0; }
-      @media (max-width: 760px) {
-        .fila, .fila.par { grid-template-columns: minmax(0, 1fr); }
-      }
-
-      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-      .card-head > div { min-width: 0; }
-      h3 { font-size: 1rem; font-weight: 700; margin: 0; }
-      .sub { margin: 2px 0 0; color: var(--color-muted); font-size: 0.8rem; }
-      .ayuda { display: inline-flex; flex: none; color: var(--color-muted-2); cursor: help; padding-top: 2px; }
-      .top { flex: 0 0 130px; }
-
-      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-      .num { text-align: right; }
-      // La etiqueta de la tarjeta (::before, solo en celular) va en la fuente de la UI, no en la de cifras.
-      td.mono::before { font-family: var(--font-ui); font-variant-numeric: normal; }
+      // Día de la semana angosto y hora ancha; medios de pago y zonas a la par (.fila.par, en panel.scss).
       @media (min-width: 761px) {
-        .c-pos { width: 56px; }
-      }
-
-      // Encabezados ordenables: el botón ocupa la celda y el ícono indica el orden.
-      th .orden {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 4px 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
-        letter-spacing: inherit;
-        text-transform: inherit;
-        cursor: pointer;
-      }
-      // En columnas numéricas el ícono va a la izquierda para que el texto quede alineado con las cifras.
-      th.num .orden { flex-direction: row-reverse; }
-      th[aria-sort='none'] .orden ng-icon { color: var(--color-muted-2); }
-      th:not([aria-sort='none']) .orden { color: var(--color-navy); }
-      th .orden:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; border-radius: 4px; }
-
-      .leyenda { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 0.85rem; }
-      .leyenda th {
-        text-align: left;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--color-muted);
-        font-weight: 600;
-        padding: 4px 8px;
-      }
-      .leyenda td { padding: 7px 8px; border-top: 1px solid var(--color-border); color: var(--color-ink-2); }
-      .leyenda th:first-child, .leyenda td:first-child { padding-left: 0; }
-      .leyenda th:last-child, .leyenda td:last-child { padding-right: 0; }
-      .leyenda th.num { text-align: right; }
-
-      .visually-hidden {
-        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+        .fila:not(.par) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
       }
     `,
   ],

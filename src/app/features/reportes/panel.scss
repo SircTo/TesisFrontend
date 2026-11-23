@@ -1,0 +1,73 @@
+// Estilos comunes a las pestañas de paneles (Ventas, Productos, Operación).
+
+:host { display: block; }
+.ui-alert { margin: 0 0 12px; }
+.muted { margin: 0; color: var(--color-muted); font-size: 0.9rem; }
+
+.panel { display: grid; gap: 16px; transition: opacity 0.15s; }
+.panel.actualizando { opacity: 0.6; }
+.indicadores { margin-bottom: 0; }
+
+// Filas de tarjetas; bajo 760px, una por fila.
+.fila { display: grid; gap: 16px; }
+.fila.par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fila > * { min-width: 0; }
+@media (max-width: 760px) {
+  .fila, .fila.par { grid-template-columns: minmax(0, 1fr); }
+}
+
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.card-head > div { min-width: 0; }
+h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+.sub { margin: 2px 0 0; color: var(--color-muted); font-size: 0.8rem; }
+.ayuda { display: inline-flex; flex: none; color: var(--color-muted-2); cursor: help; padding-top: 2px; }
+.top { flex: 0 0 130px; }
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.num { text-align: right; }
+// La etiqueta de la tarjeta (::before, solo en celular) va en la fuente de la UI, no en la de cifras.
+td.mono::before { font-family: var(--font-ui); font-variant-numeric: normal; }
+@media (min-width: 761px) {
+  .c-pos { width: 56px; }
+}
+
+// Encabezados ordenables: el botón ocupa la celda y el ícono indica el orden.
+th .orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+// En columnas numéricas el ícono va a la izquierda para que el texto quede alineado con las cifras.
+th.num .orden { flex-direction: row-reverse; }
+th[aria-sort='none'] .orden ng-icon { color: var(--color-muted-2); }
+th:not([aria-sort='none']) .orden { color: var(--color-navy); }
+th .orden:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; border-radius: 4px; }
+
+// Leyenda en tabla bajo los gráficos.
+.leyenda { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 0.85rem; }
+.leyenda th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  font-weight: 600;
+  padding: 4px 8px;
+}
+.leyenda td { padding: 7px 8px; border-top: 1px solid var(--color-border); color: var(--color-ink-2); }
+.leyenda th:first-child, .leyenda td:first-child { padding-left: 0; }
+.leyenda th:last-child, .leyenda td:last-child { padding-right: 0; }
+.leyenda th.num { text-align: right; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
