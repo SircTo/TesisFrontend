@@ -40,7 +40,7 @@ const GRANULARIDAD: Record<PanelProductos['periodo']['granularidad'], string> = 
 const AYUDA_MONTOS = 'Montos con el descuento de cada línea; no incluye el descuento por tipo de cliente.';
 const AYUDA_CMV =
   'Costo de los productos vendidos, según el costo guardado al registrar cada venta. ' +
-  'El % y la cobertura se calculan sobre las ventas de cada línea (con su descuento, sin el descuento por tipo de cliente), ' +
+  'El % y la cobertura se calculan sobre las ventas por producto (cada línea con su descuento, sin el descuento por tipo de cliente), ' +
   'por eso no cuadran exacto con "Ventas netas" de la pestaña Ventas. ' +
   'La cobertura es la parte de esas ventas que tiene costo registrado.';
 
@@ -217,7 +217,7 @@ function barrasPorcentaje(filas: PanelProductos['por_categoria']): ChartConfigur
           <ng-container *ngIf="cmv.hay_costos; else sinCostos">
             <span class="ui-tile__val">{{ (cmv.monto ?? 0) | clp }}</span>
             <span class="ui-tile__sub" *ngIf="cmv.porcentaje_ventas !== null">
-              <span class="mono fuerte">{{ porcentaje(cmv.porcentaje_ventas) }}</span> de las ventas netas
+              <span class="mono fuerte">{{ porcentaje(cmv.porcentaje_ventas) }}</span> de las ventas por producto
             </span>
             <span class="ui-tile__sub">{{ cobertura(cmv.cobertura) }}</span>
           </ng-container>
