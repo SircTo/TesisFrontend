@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import { ReportesService } from './reportes.service';
 import { Periodo, Pestana, Preset, hoyChile, nombreArchivo, resolverPreset } from './reportes.util';
 import { TabDetalleComponent } from './tab-detalle.component';
+import { TabOperacionComponent } from './tab-operacion.component';
 import { TabProductosComponent } from './tab-productos.component';
 import { TabVentasComponent } from './tab-ventas.component';
 import { InventarioService } from '../inventario/inventario.service';
@@ -32,7 +33,16 @@ function pestanaGuardada(): Pestana {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule, NgIcon, DatePickerComponent, SelectComponent, TabDetalleComponent, TabProductosComponent, TabVentasComponent],
+  imports: [
+    CommonModule,
+    NgIcon,
+    DatePickerComponent,
+    SelectComponent,
+    TabDetalleComponent,
+    TabOperacionComponent,
+    TabProductosComponent,
+    TabVentasComponent,
+  ],
   template: `
     <div class="head">
       <h2>Reportes</h2>
@@ -109,9 +119,7 @@ function pestanaGuardada(): Pestana {
           [categoriaId]="categoriaId()"
           [categoriaNombre]="categoriaNombre()"
         ></app-tab-productos>
-        <section class="ui-card" *ngSwitchCase="'operacion'">
-          <p class="muted">Indicadores y gráficos de operación del período.</p>
-        </section>
+        <app-tab-operacion *ngSwitchCase="'operacion'" [periodo]="periodo()"></app-tab-operacion>
         <app-tab-detalle *ngSwitchCase="'detalle'" [periodo]="periodo()"></app-tab-detalle>
       </ng-container>
     </div>
