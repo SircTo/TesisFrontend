@@ -4,7 +4,7 @@ function normalizar(texto: string): string {
     .toLocaleLowerCase('es')
     .replace(/ñ/g, '\u0001')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/\u0001/g, 'ñ');
 }
 
