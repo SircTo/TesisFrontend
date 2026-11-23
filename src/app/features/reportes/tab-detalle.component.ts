@@ -232,8 +232,8 @@ export class TabDetalleComponent implements OnInit, OnChanges {
   cambiarListado(l: Listado): void {
     if (l === this.listado()) return;
     this.listado.set(l);
-    this.consultado.set(false);
-    this.total.set(0);
+    // Sin filas viejas de ese listado mientras llega la consulta nueva.
+    this.limpiar(l);
     this.pageSize.set(l === 'movimientos' ? 10 : 20);
     this.buscar();
   }
@@ -246,6 +246,12 @@ export class TabDetalleComponent implements OnInit, OnChanges {
   irAPagina(n: number): void {
     this.page.set(n);
     this.cargar();
+  }
+
+  private limpiar(l: Listado): void {
+    ({ ventas: this.ventas, stock: this.stock, movimientos: this.movimientos })[l].set([]);
+    this.total.set(0);
+    this.consultado.set(false);
   }
 
   // Cambio de período, listado o filtros: siempre vuelve a la página 1.
@@ -262,7 +268,10 @@ export class TabDetalleComponent implements OnInit, OnChanges {
     this.consulta?.unsubscribe();
     this.error.set(null);
     this.cargando.set(true);
+    const listado = this.listado();
+    // Al fallar no quedan bajo el aviso las filas ni el total de la consulta anterior.
     const fallo = (msg: string) => (err: { error?: { message?: string } }) => {
+      this.limpiar(listado);
       this.cargando.set(false);
       this.error.set(err?.error?.message ?? msg);
     };
@@ -272,7 +281,7 @@ export class TabDetalleComponent implements OnInit, OnChanges {
       this.consultado.set(true);
     };
 
-    switch (this.listado()) {
+    switch (listado) {
       case 'ventas':
         this.consulta = this.service
           .ventas({ desde, hasta, producto_id: f.productoId, usuario_id: f.usuarioId, ...pag })
