@@ -98,10 +98,11 @@ export function fechaPortada(d: Date): string {
       .login { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; }
 
       // ---------- Portada (panel oscuro) ----------
-      // Logo y saludo juntos al centro; el pie queda abajo, fuera del flujo.
+      // Logo arriba y el saludo justo debajo (queda hacia el centro del panel);
+      // el pie va abajo, fuera del flujo.
       .portada {
         position: relative;
-        display: flex; flex-direction: column; justify-content: center; gap: 40px;
+        display: flex; flex-direction: column; justify-content: flex-start; gap: 56px;
         min-width: 0; padding: 48px 48px 88px;
         background: var(--color-ink); color: #fff;
       }
@@ -155,36 +156,42 @@ export function fechaPortada(d: Date): string {
         40%, 80% { transform: translateX(4px); }
       }
 
-      // ---------- Vertical (tablet y celular): portada arriba, acceso abajo ----------
-      // La portada ocupa el alto sobrante (logo y saludo centrados en ella) y el
-      // formulario queda pegado abajo: no queda blanco vacío bajo "Entrar".
+      // ---------- Vertical (tablet y celular): franja compacta arriba ----------
+      // El acceso ocupa todo el alto restante: campos, botón y espacios crecen con la
+      // altura de la pantalla (unidades dvh) para no dejar blanco vacío bajo "Entrar".
       @media (orientation: portrait), (max-width: 760px) {
-        .login { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-        .portada { align-items: center; gap: 20px; padding: 32px; text-align: center; }
-        .logo { max-width: 200px; max-height: 180px; }
-        .saludo h1 { font-size: 56px; }
-        .saludo p { margin-top: 8px; }
-        .pie { display: none; }
-        .acceso { padding: 32px 32px calc(40px + env(safe-area-inset-bottom)); }
-      }
-
-      // ---------- Celular vertical ----------
-      @media (max-width: 599px) {
-        .portada { gap: 14px; padding: 24px 16px; }
+        .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+        .portada { flex-direction: row; align-items: center; gap: 24px; padding: 24px 32px; }
         .logo { max-width: 140px; max-height: 120px; }
-        .saludo h1 { font-size: 38px; }
-        .saludo p { margin-top: 6px; font-size: 15px; }
-        .acceso { padding: 24px 16px calc(28px + env(safe-area-inset-bottom)); gap: 14px; }
-        .titulo { font-size: 18px; }
+        .saludo { flex: 1 1 auto; min-width: 0; }
+        .saludo h1 { font-size: 48px; }
+        .pie { display: none; }
+        .acceso {
+          max-width: 480px;
+          gap: clamp(14px, 3.2dvh, 30px);
+          padding: clamp(24px, 5dvh, 56px) 32px calc(clamp(24px, 5dvh, 56px) + env(safe-area-inset-bottom));
+        }
+        .titulo { margin-bottom: clamp(4px, 1.5dvh, 16px); font-size: clamp(18px, 2.8dvh, 26px); }
+        .ui-field { font-size: 0.9rem; gap: 8px; }
+        .ui-control { min-height: clamp(52px, 7.5dvh, 68px); font-size: 1.05rem; }
+        .entrar { min-height: clamp(56px, 8dvh, 72px); margin-top: clamp(6px, 1.5dvh, 16px); font-size: clamp(22px, 3dvh, 28px); }
       }
 
-      // Celular vertical bajo (ej. 320×568): todo más compacto
+      // ---------- Celular vertical: franja apilada y centrada ----------
+      @media (max-width: 599px) {
+        .portada { flex-direction: column; gap: 10px; padding: 20px 16px; text-align: center; }
+        .logo { max-width: 96px; max-height: 84px; }
+        .saludo h1 { font-size: 34px; }
+        .saludo p { margin-top: 6px; font-size: 15px; }
+        .acceso { padding-left: 16px; padding-right: 16px; }
+      }
+
+      // Celular vertical bajo (ej. 320×568): franja más compacta
       @media (max-width: 599px) and (max-height: 680px) {
         .portada { gap: 6px; padding: 12px 16px; }
         .logo { max-height: 56px; }
         .saludo h1 { font-size: 28px; }
         .saludo p { margin-top: 2px; font-size: 13px; }
-        .acceso { padding-top: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
       }
 
       // Celular horizontal: poco alto, se mantienen las dos columnas compactas
